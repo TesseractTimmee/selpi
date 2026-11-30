@@ -119,4 +119,4 @@ flowing), **set-SoC** (refused on a managed BMS), equalise, fan test, and set-ti
 writes needing no unlock or passcode. The operational ones are **enabled by default** (`SELPI_ALLOW_SERVICE_COMMANDS=false`
 to disable); **set-passcode** (`SELPI_ALLOW_SET_PASSCODE`) and **commissioning/topology** (`SELPI_ALLOW_COMMISSIONING`)
 have their own gates, off by default. Per-unit with `--unit N`. `selpi service list` shows every gate's state.
-Note: the set-passcode / commissioning value encodings are decoded from SP LINK but not hardware-verified.
+Note: the set-passcode / commissioning value encodings are not yet hardware-verified.

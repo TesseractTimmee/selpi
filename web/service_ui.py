@@ -14,24 +14,42 @@ class BadRequest(Exception):
     pass
 
 
-# command -> {gate, fields:[{name,type,...}], desc}. `fields` drive the UI inputs.
+# readable names for the counter/link resets (value sent -> label shown)
+RESET_LABELS = {
+    'kaco_link_errors': 'AC solar link errors', 'ac_input_energy': 'AC input energy',
+    'ac_export_energy': 'AC export energy', 'ac_solar_kaco_energy': 'AC solar energy',
+    'batt_in_energy': 'Battery in energy', 'batt_out_energy': 'Battery out energy',
+    'ac_input_hours': 'AC input hours', 'fan_life': 'Fan life',
+}
+
+# command -> {label (readable), gate, desc, fields}. A field's `suffix` renders after the input (a unit); fields
+# carry no redundant prefix label — the command name already says what it is.
 COMMANDS = {
-    'reset':        {'gate': 'SELPI_ALLOW_SERVICE_COMMANDS', 'desc': 'Reset a counter / Kaco(Fronius) link errors',
-                     'fields': [{'name': 'which', 'type': 'choice', 'choices': sorted(service.RESETS)}]},
-    'zero_shunt':   {'gate': 'SELPI_ALLOW_SERVICE_COMMANDS', 'desc': 'Zero a DC shunt (aborts if current flowing)',
-                     'fields': [{'name': 'n', 'type': 'choice', 'choices': [1, 2]}]},
-    'set_soc':      {'gate': 'SELPI_ALLOW_SERVICE_COMMANDS', 'desc': 'Set battery SoC % (refused on a BMS)',
-                     'fields': [{'name': 'percent', 'type': 'number', 'min': 0, 'max': 100}]},
-    'set_equalise_state': {'gate': 'SELPI_ALLOW_SERVICE_COMMANDS', 'desc': 'Start/stop a service-tab equalise',
-                     'fields': [{'name': 'on', 'type': 'bool'}]},
-    'fan_test_rpm': {'gate': 'SELPI_ALLOW_SERVICE_COMMANDS', 'desc': 'Spin the fan at a test RPM (0 to stop)',
-                     'fields': [{'name': 'rpm', 'type': 'number', 'min': 0, 'max': 65535}]},
-    'set_time':     {'gate': 'SELPI_ALLOW_SERVICE_COMMANDS', 'desc': 'Set the inverter clock (reuses clock sync)',
-                     'fields': [{'name': 'when', 'type': 'datetime', 'optional': True}]},
-    'set_passcode': {'gate': 'SELPI_ALLOW_SET_PASSCODE', 'desc': 'Set the service passcode (sensitive)',
+    'reset':        {'label': 'Reset counter', 'gate': 'SELPI_ALLOW_SERVICE_COMMANDS',
+                     'desc': 'Reset an energy/hours counter or the AC-coupled solar link errors',
+                     'fields': [{'name': 'which', 'type': 'choice',
+                                 'choices': [{'value': k, 'label': RESET_LABELS.get(k, k)} for k in sorted(service.RESETS)]}]},
+    'zero_shunt':   {'label': 'Zero shunt', 'gate': 'SELPI_ALLOW_SERVICE_COMMANDS',
+                     'desc': 'Zero a DC shunt (aborts if current is flowing)',
+                     'fields': [{'name': 'n', 'type': 'choice', 'choices': [{'value': 1, 'label': 'Shunt 1'},
+                                                                            {'value': 2, 'label': 'Shunt 2'}]}]},
+    'set_soc':      {'label': 'Set SoC', 'gate': 'SELPI_ALLOW_SERVICE_COMMANDS',
+                     'desc': 'Set battery State of Charge (refused on a managed BMS)',
+                     'fields': [{'name': 'percent', 'type': 'number', 'suffix': '%', 'min': 0, 'max': 100}]},
+    'set_equalise_state': {'label': 'Equalise', 'gate': 'SELPI_ALLOW_SERVICE_COMMANDS',
+                     'desc': 'Start or stop an equalise charge',
+                     'fields': [{'name': 'on', 'type': 'bool', 'suffix': 'start'}]},
+    'fan_test_rpm': {'label': 'Fan test', 'gate': 'SELPI_ALLOW_SERVICE_COMMANDS',
+                     'desc': 'Spin the fan at a test speed (0 to stop)',
+                     'fields': [{'name': 'rpm', 'type': 'number', 'suffix': 'rpm', 'min': 0, 'max': 65535}]},
+    'set_time':     {'label': 'Set clock', 'gate': 'SELPI_ALLOW_SERVICE_COMMANDS',
+                     'desc': 'Set the inverter clock', 'fields': [{'name': 'when', 'type': 'datetime',
+                                 'optional': True, 'suffix': '(blank = now)'}]},
+    'set_passcode': {'label': 'Set passcode', 'gate': 'SELPI_ALLOW_SET_PASSCODE', 'desc': 'Set the service passcode',
                      'fields': [{'name': 'code', 'type': 'number'}]},
-    'commission_topology': {'gate': 'SELPI_ALLOW_COMMISSIONING', 'desc': 'Assign phase/role (topology — careful)',
-                     'fields': [{'name': 'phase_role', 'type': 'number'}]},
+    'commission_topology': {'label': 'Commission', 'gate': 'SELPI_ALLOW_COMMISSIONING',
+                     'desc': 'Assign phase / role (topology — careful on a multi-unit system)',
+                     'fields': [{'name': 'phase_role', 'type': 'number', 'suffix': 'phase/role'}]},
 }
 
 
@@ -43,7 +61,7 @@ def catalogue():
     """Gate states + the command list for the Service panel."""
     cmds = []
     for name, meta in COMMANDS.items():
-        cmds.append({'command': name, 'desc': meta['desc'], 'gate': meta['gate'],
+        cmds.append({'command': name, 'label': meta['label'], 'desc': meta['desc'], 'gate': meta['gate'],
                      'enabled': _on(meta['gate']), 'fields': meta['fields']})
     return {'commands': cmds,
             'gates': {g: _on(g) for g in sorted({m['gate'] for m in COMMANDS.values()} |
