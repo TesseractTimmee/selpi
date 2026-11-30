@@ -91,8 +91,19 @@ Built from the protocol decoded in [docs/protocol.md](docs/protocol.md) (SP PRO 
 selpi config show InitialReturnVoltage        # named settings with address and raw value
 selpi config backup --out backups/            # Config_<time>.SPLC + ServiceSettings_<time>.CSV (SP LINK format)
 selpi config backup --json --out backups/     # names, addresses and values as JSON
+selpi config set GeneratorWarmUp 2 --yes      # change one setting (asks for the SP LINK passcode)
 selpi logs --since 2026-11-14 --out logs/     # EventData / DetailedData / DailySummaryData CSVs (SP LINK format)
 ```
 
-`config` only reads. `logs` writes download mode (`0xa251`) and each log's range register, nothing else.
+`logs` writes download mode (`0xa251`) and each log's range register, nothing else.
 Requests are retried on a new connection, because Select.Live occasionally drops a reply.
+
+### Configuration writes
+
+`config set` writes one setting; the add-on's Configuration page writes several. Writes are **validated on
+hardware** (every encoding round-tripped on a real SP PRO; wrong-passcode and out-of-range writes are refused)
+and ask for the SP LINK passcode each time. Each change is checked against SP LINK's own rules + ranges, backs
+up the full configuration first, writes in one unlock session, always relocks, and reads back every change.
+In the add-on they are **off by default** (`allow_config_writes`). **Installer-only** (AS4777 grid-protection /
+Volt-Var / Volt-Watt / Region) and **factory-mode** settings are **always read-only** — refused whatever the
+options. Writing to a live inverter changes how it runs your power system: review each change first.

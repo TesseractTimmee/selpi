@@ -92,6 +92,18 @@ class TestConfigWrite(unittest.TestCase):
             self.write(s, r, 70000)
         self.assertEqual(s.writes, [])
 
+    def test_refuses_installer_only_and_factory_settings(self):
+        from sppro import settings
+        s, r = sim()
+        # installer-only (AS4777 grid-protection) and factory-mode settings are ALWAYS read-only,
+        # even with writes enabled — refused at the write_settings chokepoint, nothing sent to the unit.
+        for name in ('Region', 'ACInputChargeAlert'):
+            self.assertTrue(settings.read_only_reason(name))
+            with self.assertRaises(config_write.WriteError) as e:
+                config_write.write_settings(r, {name: 1}, 1234, out_dir=self.out, log=lambda *_: None)
+            self.assertIn('read-only', str(e.exception))
+        self.assertEqual(s.writes, [])
+
     def test_same_value_writes_nothing(self):
         s, r = sim()
         out = self.write(s, r, 2)

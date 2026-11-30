@@ -19,11 +19,13 @@ from sppro import config, live
 DL_MODE, LOCK, CODE, UNLOCKED = 0xa251, 0xca14, 0xa001, 0xa002
 LOCKED_VALUE = 0xffff
 
-# Release gate: configuration writes have not yet been validated against a real SP PRO (only the simulator).
-# Until they are, the published build is read-only: set True after on-hardware validation, or set the environment
-# variable SELPI_ALLOW_UNVALIDATED_WRITES=true to write anyway (for that validation). This is separate from and
-# in addition to the user-facing allow_config_writes option.
-WRITES_VALIDATED = False
+# Release gate: configuration writes are VALIDATED on hardware (30 Nov 2026 — every encoding round-tripped on a
+# real SP PRO: time, daymonth, number, enum, per-cell voltage; wrong passcode and out-of-range both refused).
+# Writes are ENABLED. They stay gated by the user-facing allow_config_writes option (off by default) and require
+# the SP LINK passcode each time. Installer-only (AS4777 grid-protection / power-quality) and factory-mode
+# settings are ALWAYS read-only — write_settings refuses them regardless of any option (see the guard below).
+# SELPI_ALLOW_UNVALIDATED_WRITES is now redundant (kept as a harmless no-op).
+WRITES_VALIDATED = True
 
 
 def writes_available():
