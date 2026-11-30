@@ -119,10 +119,30 @@ class TestService(unittest.TestCase):
         finally:
             os.environ.pop('SELPI_ALLOW_SET_PASSCODE', None)
 
-    def test_commissioning_hard_disabled(self):
+    def test_commissioning_behind_own_gate(self):
+        s = sim_sppro.SimProtocol({}, multiphase=3)
+        r = __import__('sppro.reader', fromlist=['Reader']).Reader(lambda: s)
+        with self.assertRaises(service.ServiceError):                 # off by default even with service-cmds on
+            service.commission_topology(r, {'index': 1, 'serial': 10000002}, 3, log=lambda *_: None)
+        os.environ['SELPI_ALLOW_COMMISSIONING'] = 'true'
+        try:
+            service.commission_topology(r, {'index': 1, 'serial': 10000002}, 3, log=lambda *_: None)
+            self.assertIn(service.PHASEROLE_REG, [a for a, _ in s.writes])
+        finally:
+            os.environ.pop('SELPI_ALLOW_COMMISSIONING', None)
+
+    def test_set_soc_scales_to_256(self):
+        addr, _, non = self._bt_addr_and_raws()
+        s, r = self.sim({addr: struct.pack('<H', non)})
+        out = service.set_soc(r, 50, log=lambda *_: None)
+        self.assertEqual(out['raw'], 128)                             # 50% * 256/100 = 128
+        self.assertEqual(word(s, service.SET_SOC_REGISTER), 128)
+
+    def test_set_time_uses_clock(self):
+        import datetime
         s, r = self.sim()
-        with self.assertRaises(service.ServiceError):
-            service.commission_topology(r)
+        service.set_time(r, datetime.datetime(2026, 12, 25, 13, 37, 0), log=lambda *_: None)
+        self.assertTrue(any(a == 0x1d0011 for a, _ in s.writes))       # clock.CLOCK_SET register written
 
     def test_per_unit_re_addresses_and_restores(self):
         s = sim_sppro.SimProtocol({}, multiphase=3)

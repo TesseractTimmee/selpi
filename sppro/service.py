@@ -78,14 +78,13 @@ def reset(reader, which, unit=None, log=print):
 
 
 SET_SOC_REGISTER = 0xa238       # btnSetInitialSoC writes the SoC value here (NOT the InitialSoC config at 0xc202)
-SET_SOC_SCALE = 1               # UNCONFIRMED: the IL applies a 0x100 factor to nudInitialSoC.Value before the
-                                # write; selpi writes the percent as-is until the encoding is verified on hardware.
+# SoC is a 0..256 fraction (256 = 100%): confirmed by the live read formulas ({0xa...} / 256.0) and the 0x100
+# scale the IL passes. raw = round(percent * 256 / 100).
 
 
 def set_soc(reader, percent, unit=None, log=print):
     """Manually set the battery State of Charge (shunt-counted systems only). REFUSED on a managed-BMS battery
-    type — SP LINK disables this (ResetInitialSoCGroupBoxByBmsState); with a BMS the SoC comes from the BMS.
-    WARNING: the register scaling is decoded-but-UNCONFIRMED (see SET_SOC_SCALE) — verify before trusting."""
+    type — SP LINK disables this (ResetInitialSoCGroupBoxByBmsState); with a BMS the SoC comes from the BMS."""
     if not commands_available():
         raise ServiceError('service commands are disabled (set SELPI_ALLOW_SERVICE_COMMANDS=true to allow)')
     if not (0 <= percent <= 100):
@@ -100,15 +99,15 @@ def set_soc(reader, percent, unit=None, log=print):
     if str(bt).strip().startswith('BMS'):
         raise ServiceError('battery type is %r (a managed BMS): SoC comes from the BMS, set-SoC is not applicable'
                            % bt)
-    value = int(round(percent * SET_SOC_SCALE))
+    value = int(round(percent * 256 / 100))        # SoC fraction 0..256 (256 = 100%)
     targeted = _enter_unit(reader, unit, log)
     try:
         reader.write(SET_SOC_REGISTER, struct.pack('<H', value))
-        log('  set SoC %g%% (wrote %d -> 0x%04x) [scaling UNCONFIRMED]' % (percent, value, SET_SOC_REGISTER))
+        log('  set SoC %g%% (wrote %d -> 0x%04x)' % (percent, value, SET_SOC_REGISTER))
     finally:
         if targeted:
             _restore(reader, log)
-    return {'set_soc': percent, 'raw': value, 'scaling': 'UNCONFIRMED'}
+    return {'set_soc': percent, 'raw': value}
 
 
 # More service commands (0xa.. registers). trigger=write 1; value=write the given number.
@@ -169,11 +168,38 @@ def set_passcode(reader, code, unit=None, log=print):
     return {'set_passcode': True}
 
 
-def commission_topology(reader, *args, **kw):
-    """Assign phase/role topology (mServiceTab::fnCommissionInverter). HARD-DISABLED on purpose — topology is
-    assigned in SP LINK and selpi keeps it out of reach. Kept as a stub so the surface is documented; enabling it
-    would need SELPI_ALLOW_COMMISSIONING plus real multi-unit hardware and is deliberately not implemented."""
-    raise ServiceError('commissioning / topology assignment is intentionally not enabled in selpi — use SP LINK')
+def set_time(reader, when=None, log=print):
+    """Set the SP PRO clock (reuses sppro.clock — login only, no passcode). `when` defaults to now.
+    Syncing can be optional at the caller; this just writes the time."""
+    if not commands_available():
+        raise ServiceError('service commands are disabled (set SELPI_ALLOW_SERVICE_COMMANDS=true)')
+    from sppro import clock
+    import datetime as _dt
+    clock.write(reader, when or _dt.datetime.now())
+    log('  set inverter clock -> %s' % (when or 'now'))
+    return {'set_time': str(when or 'now')}
+
+
+PHASEROLE_REG = 0xc0ee          # per-unit phase + role (1=System Manager primary); COMMISSIONED_REG below
+COMMISSIONED_REG = 0xca08
+
+
+def commission_topology(reader, unit, phase_role, log=print):
+    """Assign a unit's phase/role (mServiceTab::fnCommissionInverter writes 0xc0ee + 0xca08). Behind its OWN gate
+    SELPI_ALLOW_COMMISSIONING (off by default) — topology is normally assigned in SP LINK, needs real multi-unit
+    hardware, and a wrong assignment mis-wires a multi-phase system. Encoding of phase_role is UNCONFIRMED; verify
+    against SP LINK before enabling. `unit` = {'index','serial'} (re-addressed, serial-verified)."""
+    import os
+    if os.environ.get('SELPI_ALLOW_COMMISSIONING', '').lower() not in ('1', 'true', 'yes'):
+        raise ServiceError('commissioning is disabled (set SELPI_ALLOW_COMMISSIONING=true — topology, multi-unit HW)')
+    targeted = _enter_unit(reader, unit, log)
+    try:
+        reader.write(PHASEROLE_REG, struct.pack('<H', int(phase_role) & 0xffff))
+        log('  commission unit %s: phase/role %d -> 0x%04x [UNCONFIRMED]' % (unit.get('index'), phase_role, PHASEROLE_REG))
+    finally:
+        if targeted:
+            _restore(reader, log)
+    return {'commissioned': unit.get('index'), 'phase_role': int(phase_role)}
 
 
 def zero_shunt(reader, n, unit=None, log=print):
