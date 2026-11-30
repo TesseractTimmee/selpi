@@ -8250,5 +8250,6 @@
     }
    ]
   }
- ]
+ ],
+ "v16_confirmed": "2026-11-30: rebuilt from SP LINK 16.11 (il-dump-typed.txt) and found byte-identical to the 15.40 structure (570 placed settings, 158 groups, no new/removed/moved settings, no label/range/hidden changes). Config screens unchanged 15.40->16.11 at config version 48."
 }

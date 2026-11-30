@@ -589,7 +589,8 @@
    "min": 5.0,
    "max": 120.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "min"
   },
   {
    "name": "SoCNightAssistPeriod",
@@ -820,7 +821,8 @@
    "min": 1.0,
    "max": 100.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "d"
   },
   {
    "name": "GeneratorStartTimeExercise",
@@ -844,7 +846,8 @@
    "min": 0.5,
    "max": 30.0,
    "step": 0.5,
-   "decimals": 1
+   "decimals": 1,
+   "unit": "s"
   },
   {
    "name": "GeneratorStartTime",
@@ -858,7 +861,8 @@
    "min": 0.5,
    "max": 30.0,
    "step": 0.5,
-   "decimals": 1
+   "decimals": 1,
+   "unit": "s"
   },
   {
    "name": "BatterySize",
@@ -922,7 +926,8 @@
    "min": 210.0,
    "max": 240.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "V"
   },
   {
    "name": "EconoPulseRate",
@@ -1621,7 +1626,7 @@
    "step": 1.0,
    "decimals": 0,
    "range_text": "[1 – 1000 kWh]",
-   "unit": null
+   "unit": "kWh"
   },
   {
    "name": "AcLoadKwhCtrlOutput",
@@ -1837,7 +1842,8 @@
    "min": 0.0,
    "max": 60.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "V"
   },
   {
    "name": "AnalogControlDeassertLevel",
@@ -1851,7 +1857,8 @@
    "min": 0.0,
    "max": 60.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "V"
   },
   {
    "name": "AnalogControlInput",
@@ -2069,7 +2076,8 @@
    "min": 50.0,
    "max": 100.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "%"
   },
   {
    "name": "ExternalContactorCT",
@@ -2187,7 +2195,8 @@
    "min": 0.0,
    "max": 10.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "min"
   },
   {
    "name": "GeneratorWarmUp",
@@ -2201,7 +2210,8 @@
    "min": 0.0,
    "max": 10.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "min"
   },
   {
    "name": "Port2Baudrate",
@@ -2459,7 +2469,8 @@
    "min": 120.0,
    "max": 140.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "%"
   },
   {
    "name": "OveridePartialSoCStop",
@@ -2598,7 +2609,8 @@
    "min": 15.0,
    "max": 120.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "s"
   },
   {
    "name": "GeneratorRemoteStart",
@@ -3061,7 +3073,8 @@
    "min": 0.0,
    "max": 10.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "min"
   },
   {
    "name": "ChargerLockoutInput",
@@ -3267,7 +3280,7 @@
    "step": 10.0,
    "decimals": 0,
    "range_text": "[20 - 20,000 ms]",
-   "unit": ",000 ms"
+   "unit": "ms"
   },
   {
    "name": "ExternalContactorReleaseTime",
@@ -3283,7 +3296,7 @@
    "step": 10.0,
    "decimals": 0,
    "range_text": "[20 - 20,000 ms]",
-   "unit": ",000 ms"
+   "unit": "ms"
   },
   {
    "name": "5MinuteAverageBatteryToStartGenerator_HiWord",
@@ -6033,7 +6046,8 @@
    "min": 1.0,
    "max": 240.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "min"
   },
   {
    "name": "BulkChargeV",
@@ -6156,7 +6170,8 @@
    "min": 1.0,
    "max": 240.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "min"
   },
   {
    "name": "AbsorbChargeV",
@@ -6309,7 +6324,8 @@
    "min": 1.0,
    "max": 240.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "min"
   },
   {
    "name": "FloatV",
@@ -6650,7 +6666,8 @@
    "min": -10.0,
    "max": 70.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "°C"
   },
   {
    "name": "ReferenceTemperatureA",
@@ -6664,7 +6681,8 @@
    "min": -10.0,
    "max": 70.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "°C"
   },
   {
    "name": "ReferenceTemperatureB",
@@ -6678,7 +6696,8 @@
    "min": -10.0,
    "max": 70.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "°C"
   },
   {
    "name": "MaximumCompensationTemperature",
@@ -6692,7 +6711,8 @@
    "min": -10.0,
    "max": 70.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "°C"
   },
   {
    "name": "ReferenceATemperatureCoefficent",
@@ -6706,7 +6726,8 @@
    "min": -10.0,
    "max": 0.0,
    "step": 0.1,
-   "decimals": 1
+   "decimals": 1,
+   "unit": "mV/Cell/°C"
   },
   {
    "name": "ReferenceBTemperatureCoefficent",
@@ -6720,7 +6741,8 @@
    "min": -10.0,
    "max": 0.0,
    "step": 0.1,
-   "decimals": 1
+   "decimals": 1,
+   "unit": "mV/Cell/°C"
   },
   {
    "name": "InitialBatteryChargeEfficiency",
@@ -6782,7 +6804,8 @@
    "min": 2.0,
    "max": 100.0,
    "step": 1.0,
-   "decimals": 0
+   "decimals": 0,
+   "unit": "d"
   },
   {
    "name": "AbsoluteVoltageLimit",
@@ -10896,5 +10919,7 @@
    "installer_only": true,
    "kind": "raw"
   }
- ]
+ ],
+ "units_v16_note": "units + validation ranges refreshed from SP LINK 16.11 (il-dump-typed.txt) on 2026-11-30: 26 units added/corrected. NO range changes (v16 control min/max == committed; earlier label-derived range edits were reverted 30 Nov as cosmetic-label mismatches). MpptNumber & SystemSchedule* min 0->0.1 intentionally NOT applied (live sentinel 0). See selpi-private-tools/tools/splink/v16-patch-proposal.md",
+ "systemschedule_capacity_min_note": "SystemSchedule*Capacity min = 0.0 is the CONTROL minimum (WinForms Minimum); SP LINK's \"[0.1 - 50.0 kW]\" is a cosmetic range LABEL, not the enforced min. 0 is a valid value: a per-priority limit of 0 means that priority does not override, so the system uses its overall limit. Keep 0.0 (matches SP LINK)."
 }

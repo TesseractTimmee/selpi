@@ -1,5 +1,5 @@
 {
- "source": "SP LINK 15.40 fclsMain::CheckConfigurationIsOkBeforeSavingToArray (read via selpi-private-tools/tools/splink/checks_dump.py); DRAFT 19 Nov 2026",
+ "source": "SP LINK 15.40 fclsMain::CheckConfigurationIsOkBeforeSavingToArray (read via selpi-private-tools/tools/splink/checks_dump.py); DRAFT 19 Nov 2026 | 16.11 greying refresh (partial) 2026-11-30: +mppt_number_greyed_when_mppt_disabled | checks re-verified vs 16.11 2026-11-30: SendingToInverter identical; SavingToArray delta = bms_types_48v_only ZYC->River Gum (applied)",
  "notes": [
   "Values are display values (sppro/settings_meta.json scaling); enums compare labels.",
   "{N} in a rule expands to the eight Solar Hybrid priorities (SystemSchedule1..8).",
@@ -114,11 +114,12 @@
   },
   {
    "id": "bms_types_48v_only",
-   "when": "is_managed_bms(BatteryType) and BatteryType not in ('BMS - Cegasa/SelectCell 144V', 'BMS - ZYC')",
+   "when": "is_managed_bms(BatteryType) and BatteryType not in ('BMS - Cegasa/SelectCell 144V', 'BMS - SelectCell River Gum')",
    "require": "model_nominal_v == 48",
    "message": "Battery type is only available for 48 V models.",
    "severity": "error",
-   "confidence": "high"
+   "confidence": "high",
+   "note": "16.11: 48V-only exemption is Cegasa/SelectCell 144V + SelectCell River Gum (was ZYC in 15.40). Verified by diffing CheckConfigurationIsOkBeforeSavingToArray 15.40 vs 16.11."
   },
   {
    "id": "abb_needs_dco3",
@@ -459,6 +460,18 @@
    ],
    "message": "AC Source balancing applies only to a three-phase structure.",
    "note": "SP LINK AdjustSettingsForAdvancedMultiPhase enables cbAdvancedMultiPhaseThreePhaseACSourceBalanced only when AdvancedMultiPhaseStructure is Three Phase or Three Phase + Split; greyed for Disabled / Multi Single Phase / Two Phase / Split Phase."
+  },
+  {
+   "id": "mppt_number_greyed_when_mppt_disabled",
+   "when": {
+    "setting": "MpptModel",
+    "eq": "Disabled"
+   },
+   "grey": [
+    "MpptNumber"
+   ],
+   "message": "The number of MPPT units applies only when a DC-coupled MPPT model (Morningstar / AERL) is selected.",
+   "note": "SP LINK cbMpptModel_SelectedIndexChanged: nudMpptNumber.Enabled = (MpptModel != Disabled). Extracted from SP LINK 16.11 (il-full.txt) 2026-11-30."
   }
  ],
  "not_yet": [
