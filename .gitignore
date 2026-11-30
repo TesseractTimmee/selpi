@@ -5,3 +5,4 @@ captures/
 # ESPHome
 esphome/secrets.yaml
 esphome/.esphome/
+config-writes/
