@@ -105,5 +105,18 @@ hardware** (every encoding round-tripped on a real SP PRO; wrong-passcode and ou
 and ask for the SP LINK passcode each time. Each change is checked against SP LINK's own rules + ranges, backs
 up the full configuration first, writes in one unlock session, always relocks, and reads back every change.
 In the add-on they are **off by default** (`allow_config_writes`). **Installer-only** (AS4777 grid-protection /
-Volt-Var / Volt-Watt / Region) and **factory-mode** settings are **always read-only** — refused whatever the
-options. Writing to a live inverter changes how it runs your power system: review each change first.
+Volt-Var / Volt-Watt / Region) and **factory-mode** settings are **read-only by default** — made writable only
+behind `SELPI_ALLOW_INSTALLER_WRITES` / `SELPI_ALLOW_FACTORY_WRITES` (both off; installer = AS4777 grid-protection
+with DNSP/CEC implications, factory = Selectronic calibration). Writing to a live inverter changes how it runs
+your power system: review each change first. On a multi-unit system, `write_all_units` writes the config to every
+inverter, as SP LINK does.
+
+### Service commands
+
+The SP PRO service-tab actions (`selpi service ...`, or the add-on's **Service** page): energy/hours counter
+resets, the **Managed-AC-Solar (Kaco/Fronius) link-error reset**, **DC shunt zero** (aborts if current is
+flowing), **set-SoC** (refused on a managed BMS), equalise, fan test, and set-time. These are momentary register
+writes needing no unlock or passcode. The operational ones are **enabled by default** (`SELPI_ALLOW_SERVICE_COMMANDS=false`
+to disable); **set-passcode** (`SELPI_ALLOW_SET_PASSCODE`) and **commissioning/topology** (`SELPI_ALLOW_COMMISSIONING`)
+have their own gates, off by default. Per-unit with `--unit N`. `selpi service list` shows every gate's state.
+Note: the set-passcode / commissioning value encodings are decoded from SP LINK but not hardware-verified.
