@@ -83,6 +83,7 @@ td.addr, .muted { color: var(--muted); font-size: 12px; }
     <button data-tab="settings">Configuration</button>
     <button data-tab="backups">Backups</button>
     <button data-tab="logs">Logs</button>
+    <button data-tab="service">Service</button>
     <button data-tab="status">Status</button>
   </nav>
   <span id="state"></span>
@@ -157,6 +158,7 @@ td.addr, .muted { color: var(--muted); font-size: 12px; }
     </div>
   </section>
 
+  <section id="service"><div class="card" style="padding:12px"><div id="svc-out"></div></div></section>
   <section id="status"><div class="card"><div id="st-out"></div></div></section>
 </main>
 <script>
@@ -183,6 +185,55 @@ function show(tab) {
   if (tab === 'backups') loadBackups();
   history.replaceState(null, '', '#' + tab + (tab === 'settings' && curTab ? '/' + curTab : ''));
   if (tab === 'status') loadStatus();
+  if (tab === 'service') loadService();
+}
+
+async function loadService() {
+  const out = $('#svc-out');
+  if (!out.innerHTML.trim()) out.innerHTML = '<p class="note"><span class="spin"></span>loading…</p>';
+  let c;
+  try { c = await api('api/service/commands'); }
+  catch (e) { out.innerHTML = '<p class="err">' + esc(e.message || e) + '</p>'; return; }
+  const warn = '<p class="note" style="margin-top:0">⚠️ Service commands write to the live inverter (reset counters, '
+    + 're-zero calibration, set SoC). Each is OFF unless its gate env var is set on the add-on. Decoded from SP LINK; '
+    + 'the set-SoC / set-time / passcode / commission value encodings are not hardware-verified.</p>';
+  const rows = c.commands.map((cmd, i) => {
+    const fields = cmd.fields.map(f => {
+      const id = `svc-${i}-${f.name}`;
+      if (f.type === 'choice') return `${f.name} <select id="${id}">` +
+        f.choices.map(o => `<option>${esc(o)}</option>`).join('') + '</select>';
+      if (f.type === 'bool') return `<label><input type="checkbox" id="${id}" checked> ${f.name}</label>`;
+      if (f.type === 'datetime') return `${f.name} <input id="${id}" placeholder="now (ISO)">`;
+      return `${f.name} <input id="${id}" type="number" style="width:7em"` +
+        (f.min != null ? ` min="${f.min}"` : '') + (f.max != null ? ` max="${f.max}"` : '') + '>';
+    }).join(' ');
+    const btn = cmd.enabled
+      ? `<button class="act" onclick="runService(${i},'${cmd.command}')">Run</button>`
+      : `<button class="act" disabled title="set ${cmd.gate}=true on the add-on">disabled</button>`;
+    return `<tr><td><b>${esc(cmd.command)}</b><br><span class="note">${esc(cmd.desc)}</span></td>`
+      + `<td>${fields || '—'}</td><td style="white-space:nowrap">${btn}<br>`
+      + `<span class="note" style="font-size:11px">${esc(cmd.gate)}: ${cmd.enabled ? 'on' : 'off'}</span></td>`
+      + `<td id="svc-res-${i}"></td></tr>`;
+  }).join('');
+  out.innerHTML = warn + '<table><tr><th>command</th><th>arguments</th><th></th><th>result</th></tr>' + rows + '</table>';
+}
+
+async function runService(i, command) {
+  const meta = (await api('api/service/commands')).commands.find(c => c.command === command);
+  const args = {};
+  for (const f of meta.fields) {
+    const el = $(`#svc-${i}-${f.name}`); if (!el) continue;
+    args[f.name] = f.type === 'bool' ? el.checked : el.value;
+  }
+  if (!confirm(`Run service command "${command}" on the live inverter?`)) return;
+  const unit = $('#unit') && $('#unit').value && $('#unit').value !== 'system'
+    ? { index: +$('#unit').value } : null;
+  const res = $(`#svc-res-${i}`); res.innerHTML = '<span class="spin"></span>';
+  try {
+    const out = await api('api/service/run', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ command, args, unit }) });
+    res.innerHTML = '<span class="ok">' + esc(JSON.stringify(out)) + '</span>';
+  } catch (e) { res.innerHTML = '<span class="err">' + esc(e.message || e) + '</span>'; }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.tab));
 

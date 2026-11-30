@@ -512,6 +512,9 @@ class Handler(BaseHTTPRequestHandler):
                     'clock_sync': os.environ.get('SELPI_CLOCK_SYNC', '').lower() == 'true', 'clock': CLOCK,
                     'cache_ttl': settings.cache_ttl(), 'stale_grace': settings.stale_grace(),
                     'jobs': [{k: v for k, v in j.items() if k != 'file'} for j in JOBS.values()][-5:]})
+            if path == '/api/service/commands':
+                from web import service_ui
+                return self._send(200, service_ui.catalogue())
             if path == '/api/units':
                 units = list(SPPRO.unit_list(wait=READ_WAIT, deadline=LIVE_DEADLINE))
                 if SPPRO.multi:   # a synthetic whole-site unit; its values are the roll-up the add-on computes
@@ -645,6 +648,18 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(403, {'error': str(e)})
                 except config_write.WriteError as e:
                     return self._send(409, {'error': str(e)})
+                return self._send(200, out)
+            if path == '/api/service/run':
+                from web import service_ui
+                logging.warning('service command from the web UI: %s unit=%s', body.get('command'), body.get('unit'))
+                try:
+                    out = SPPRO.use('service command', lambda r: service_ui.run(
+                        r, body.get('command'), body.get('args') or {}, body.get('unit')),
+                        wait=READ_WAIT, deadline=WRITE_DEADLINE)
+                except service_ui.Gated as e:
+                    return self._send(403, {'error': str(e)})
+                except service_ui.BadRequest as e:
+                    return self._send(400, {'error': str(e)})
                 return self._send(200, out)
             if path == '/api/logs':
                 since = datetime.fromisoformat(body['since'])
