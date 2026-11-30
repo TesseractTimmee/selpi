@@ -87,9 +87,11 @@ def _save(out_dir, stamp, label, memory):
 
 
 def write_setting(reader, name: str, value: int, passcode: int, out_dir='config-writes', force=False,
-                  fresh_reader=None, log=print) -> dict:
-    """Write one setting (see write_settings). fresh_reader(): a new connection for relocking if this one fails."""
-    r = write_settings(reader, {name: value}, passcode, out_dir=out_dir, force=force, fresh_reader=fresh_reader, log=log)
+                  fresh_reader=None, log=print, unit=None) -> dict:
+    """Write one setting (see write_settings). fresh_reader(): a new connection for relocking if this one fails.
+    unit: {'index','serial'} to target one inverter of a multi-unit system (see write_settings)."""
+    r = write_settings(reader, {name: value}, passcode, out_dir=out_dir, force=force, fresh_reader=fresh_reader,
+                       log=log, unit=unit)
     c = r['changes'][0]
     out = {'setting': c['setting'], 'address': c['address'], 'old': c['old'], 'new': c['new'], 'written': r['written'],
            'backup': r['backup']}
@@ -102,10 +104,12 @@ def write_setting(reader, name: str, value: int, passcode: int, out_dir='config-
 
 
 def write_settings(reader, values: dict, passcode: int, out_dir='config-writes', force=False, fresh_reader=None,
-                   expected=None, log=print) -> dict:
+                   expected=None, log=print, unit=None) -> dict:
     """Write several settings {name: raw} in one unlock session: preflight, full backup, unlock, every changed word,
     relock always, full read-back. expected: the configuration memory as read earlier in the session (e.g. by the
-    web page); if the unit's configuration differs from it now, nothing is written."""
+    web page); if the unit's configuration differs from it now, nothing is written.
+    unit: {'index','serial'} targets one inverter of a multi-unit system (re-addressed + serial-verified,
+    then the link is restored to the primary). None / index 0 writes the primary = the system config (default)."""
     if not writes_available():
         raise WriteError('configuration writes are not enabled in this release (not yet validated on a real SP PRO). '
                          'This build is read-only.')
@@ -122,58 +126,71 @@ def write_settings(reader, values: dict, passcode: int, out_dir='config-writes',
         except _settings.SettingError:
             pass
         settings_.append((st, value))
-    preflight(reader, force=force)
-    before = config.read_memory(reader)
-    if expected is not None:
-        moved = sorted(a for a in set(before) | set(expected) if before.get(a) != expected.get(a))
-        if moved:
-            names = {a: n for _, _, n, a in config.slots() if n}
-            raise WriteError('the configuration changed on the unit since it was read (%s): read it again first'
-                             % ', '.join('0x%x %s' % (a, names.get(a, '')) for a in moved[:8]))
-    stamp = time.strftime('%Y-%m-%d_%H-%M-%S')
-    label = settings_[0][0]['name'] if len(settings_) == 1 else '%d-settings' % len(settings_)
-    backup = _save(out_dir, stamp, 'before_%s' % label, before)
-    log('backup: %s.SPLC / .json (%d words)' % (backup, len(before)))
-    todo = [(st, v) for st, v in settings_ if before.get(st['address']) != v]
-    changes = [{'setting': st['name'], 'address': st['address'], 'old': before.get(st['address']), 'new': v}
-               for st, v in settings_]
-    if not todo:
-        return {'written': False, 'changes': changes, 'backup': backup}
-
-    steps = plan(todo[0][0], todo[0][1])
-    written = False
+    from sppro.multiphase import change_destination
+    targeted = unit is not None and unit.get('index', 0) != 0
     try:
-        for what, addr, val in steps[:4]:
-            reader.write(addr, struct.pack('<H', passcode if what == 'passcode' else val))
-            log('  ok %s' % what)
-        state = reader.words(UNLOCKED, 1)[0]
-        if state != 1:
-            raise WriteError('not unlocked (0xa002 = %d: wrong passcode, or this passcode level may not '
-                             'change settings): nothing written' % state)
-        for st, v in todo:
-            reader.write(st['address'], struct.pack('<H', v))
-            written = True
-            log('  ok %s = %d' % (st['name'], v))
-    finally:
-        for what, addr, val in steps[5:]:
-            try:
-                reader.write(addr, struct.pack('<H', val))
-                log('  ok %s' % what)
-            except Exception as e:  # connection lost mid-way: relock on a fresh connection
-                if fresh_reader is None:
-                    raise
-                log('  %s failed on this connection (%s), retrying on a fresh one' % (what, e))
-                fresh_reader().write(addr, struct.pack('<H', val))
-                log('  ok %s (fresh connection)' % what)
+        if targeted:                           # multi-unit: re-point the link at this inverter, serial-verified
+            change_destination(reader, unit['index'], expected_serial=unit.get('serial'))
+            log('targeting unit %d (serial %s)' % (unit['index'], unit.get('serial')))
+        preflight(reader, force=force)
+        before = config.read_memory(reader)
+        if expected is not None:
+            moved = sorted(a for a in set(before) | set(expected) if before.get(a) != expected.get(a))
+            if moved:
+                names = {a: n for _, _, n, a in config.slots() if n}
+                raise WriteError('the configuration changed on the unit since it was read (%s): read it again first'
+                                 % ', '.join('0x%x %s' % (a, names.get(a, '')) for a in moved[:8]))
+        stamp = time.strftime('%Y-%m-%d_%H-%M-%S')
+        label = settings_[0][0]['name'] if len(settings_) == 1 else '%d-settings' % len(settings_)
+        backup = _save(out_dir, stamp, 'before_%s' % label, before)
+        log('backup: %s.SPLC / .json (%d words)' % (backup, len(before)))
+        todo = [(st, v) for st, v in settings_ if before.get(st['address']) != v]
+        changes = [{'setting': st['name'], 'address': st['address'], 'old': before.get(st['address']), 'new': v}
+                   for st, v in settings_]
+        if not todo:
+            return {'written': False, 'changes': changes, 'backup': backup}
 
-    after = config.read_memory(fresh_reader() if fresh_reader else reader)
-    after_path = _save(out_dir, stamp, 'after_%s' % label, after)
-    names = {a: n for _, _, n, a in config.slots() if n}
-    mine = {st['address'] for st, _ in settings_}
-    others = {('0x%x %s' % (a, names.get(a, ''))).strip(): (before.get(a), v) for a, v in sorted(after.items())
-              if before.get(a) != v and a not in mine}
-    for c, (st, v) in zip(changes, settings_):
-        c['new'] = after.get(st['address'])
-        c['confirmed'] = c['new'] == v
-    return {'written': written, 'changes': changes, 'other_changes': others, 'backup': backup, 'after': after_path,
-            'memory': after}
+        steps = plan(todo[0][0], todo[0][1])
+        written = False
+        try:
+            for what, addr, val in steps[:4]:
+                reader.write(addr, struct.pack('<H', passcode if what == 'passcode' else val))
+                log('  ok %s' % what)
+            state = reader.words(UNLOCKED, 1)[0]
+            if state != 1:
+                raise WriteError('not unlocked (0xa002 = %d: wrong passcode, or this passcode level may not '
+                                 'change settings): nothing written' % state)
+            for st, v in todo:
+                reader.write(st['address'], struct.pack('<H', v))
+                written = True
+                log('  ok %s = %d' % (st['name'], v))
+        finally:
+            for what, addr, val in steps[5:]:
+                try:
+                    reader.write(addr, struct.pack('<H', val))
+                    log('  ok %s' % what)
+                except Exception as e:  # connection lost mid-way: relock on a fresh connection
+                    if fresh_reader is None:
+                        raise
+                    log('  %s failed on this connection (%s), retrying on a fresh one' % (what, e))
+                    fresh_reader().write(addr, struct.pack('<H', val))
+                    log('  ok %s (fresh connection)' % what)
+
+        after = config.read_memory(fresh_reader() if fresh_reader else reader)
+        after_path = _save(out_dir, stamp, 'after_%s' % label, after)
+        names = {a: n for _, _, n, a in config.slots() if n}
+        mine = {st['address'] for st, _ in settings_}
+        others = {('0x%x %s' % (a, names.get(a, ''))).strip(): (before.get(a), v) for a, v in sorted(after.items())
+                  if before.get(a) != v and a not in mine}
+        for c, (st, v) in zip(changes, settings_):
+            c['new'] = after.get(st['address'])
+            c['confirmed'] = c['new'] == v
+        return {'written': written, 'changes': changes, 'other_changes': others, 'backup': backup, 'after': after_path,
+                'memory': after}
+    finally:
+        if targeted:                           # always restore the link to the primary, even on error
+            try:
+                change_destination(reader, 0)
+                log('restored link to primary')
+            except Exception as e:
+                log('WARNING: could not restore link to primary (%s)' % e)

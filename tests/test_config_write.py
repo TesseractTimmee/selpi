@@ -92,6 +92,43 @@ class TestConfigWrite(unittest.TestCase):
             self.write(s, r, 70000)
         self.assertEqual(s.writes, [])
 
+    def test_targets_a_specific_unit_and_restores_primary(self):
+        # multi-unit: a write with unit={index,serial} re-addresses to that inverter (serial-verified),
+        # writes there, and always restores the link to the primary (index 0). (Dormant until installer
+        # writes are enabled — exercised here with a writable setting to prove the re-address mechanics.)
+        import struct as _struct
+        mem = {}
+        v = dict(live.VERIFIED)
+        for k, i in live.VERSIONS.items():
+            mem[live.VERSION_BASE + i] = _struct.pack('<H', v.get(k, 0))
+        mem[ADDRESS] = _struct.pack('<H', 2)
+        s = sim_sppro.SimProtocol(mem, multiphase=3)
+        r = Reader(lambda: s)
+        # the sim models the lock state machine on the primary only, so the write itself can't complete on a
+        # non-primary unit — but the re-address + restore (the new behaviour) must still happen around it.
+        try:
+            config_write.write_settings(r, {SETTING: 0}, 1234, out_dir=self.out,
+                                        log=lambda *_: None, unit={'index': 1, 'serial': 10000002})
+        except config_write.WriteError:
+            pass
+        gw = [_struct.unpack('<H', val)[0] for a, val in s.writes if a == 0xdfde]   # gateway re-addresses
+        self.assertEqual(gw[0], 1)                                # re-addressed to unit 1 first
+        self.assertEqual(gw[-1], 0)                               # restored to the primary last
+        self.assertEqual(s.target, 0)                             # link left on the primary
+
+        # a wrong expected serial must abort AND still restore the link to the primary
+        s2 = sim_sppro.SimProtocol(dict(mem), multiphase=3)
+        with self.assertRaises(Exception):
+            config_write.write_settings(Reader(lambda: s2), {SETTING: 0}, 1234, out_dir=self.out,
+                                        log=lambda *_: None, unit={'index': 1, 'serial': 99999999})
+        self.assertEqual([_struct.unpack('<H', val)[0] for a, val in s2.writes if a == 0xdfde][-1], 0)  # restored despite failed verify
+
+    def test_unit_none_never_re_addresses(self):
+        s, r = sim()
+        config_write.write_settings(r, {SETTING: 0}, 1234, out_dir=self.out, log=lambda *_: None)   # unit=None
+        import struct as _st
+        self.assertEqual([a for a, val in s.writes if a == 0xdfde], [])  # single-unit: no re-address
+
     def test_refuses_installer_only_and_factory_settings(self):
         from sppro import settings
         s, r = sim()

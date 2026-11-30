@@ -147,6 +147,24 @@ PER_UNIT_ONLY = frozenset({
 })
 
 
+# CONFIG SETTINGS that live per-inverter (each unit's own memory), NOT in the one system-wide configuration.
+# Writing one on a multi-unit system must re-address to the target unit first (config_write.write_settings
+# unit=). Confirmed per-unit: the DC shunt zero-offsets (each inverter has its own shunts; SP LINK zeroes them
+# per unit via btnZeroShunt / gbServiceZeroShunts) and FanType (this box's fan hardware). Everything else
+# (grid protection, charge profile, schedules, limits) is one system-wide config applied via the primary.
+# All of these are installer-only today, so ALWAYS read-only; this set exists so that IF installer writes are
+# ever enabled, per-unit writes already target the right unit. The ~50 other factory/AcSolar read-only settings
+# are NOT yet classified — treated as system-wide (primary) until confirmed on real multi-unit hardware.
+PER_UNIT_SETTINGS = frozenset({
+    'Shunt1UserZero', 'Shunt2UserZero', 'FanType',
+})
+
+
+def is_per_unit_setting(name):
+    """True if this config setting is stored per-inverter (a write must target a specific unit on a multi-unit system)."""
+    return name in PER_UNIT_SETTINGS
+
+
 def aggregation(unit, key=None):
     """'sum' / 'avg' / None (not aggregatable for the system) for a field. `key` lets a field opt out of the
     roll-up even when its unit would average (per-inverter temps / fan have no whole-system value)."""
