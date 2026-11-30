@@ -33,6 +33,21 @@ def writes_available():
     return WRITES_VALIDATED or os.environ.get('SELPI_ALLOW_UNVALIDATED_WRITES', '').lower() in ('1', 'true', 'yes')
 
 
+def _installer_factory_allowed(name):
+    """Installer-only and factory settings stay read-only UNLESS their gate is explicitly enabled (both default
+    OFF). Installer = SELPI_ALLOW_INSTALLER_WRITES (AS4777 grid-protection / AcSolar tuning / service block);
+    factory = SELPI_ALLOW_FACTORY_WRITES (Selectronic calibration). Dormant until a deliberate, careful decision —
+    installer (AS4777) writes have DNSP/CEC compliance implications; factory writes affect calibration."""
+    import os
+    from sppro import settings as _settings
+    on = lambda v: os.environ.get(v, '').lower() in ('1', 'true', 'yes')
+    if _settings.factory_only(name):
+        return on('SELPI_ALLOW_FACTORY_WRITES')
+    if _settings.installer_only(name):
+        return on('SELPI_ALLOW_INSTALLER_WRITES')
+    return False
+
+
 class WriteError(Exception):
     pass
 
@@ -118,10 +133,10 @@ def write_settings(reader, values: dict, passcode: int, out_dir='config-writes',
         if not 0 <= value <= 0xffff:
             raise WriteError('%s: value %r out of range (raw 16-bit: 0..65535)' % (name, value))
         st = find_setting(name)
-        try:                               # last-line guard: never write an installer-gated setting, whatever the caller
-            from sppro import settings as _settings
-            ro = _settings.read_only_reason(st['name'])
-            if ro:
+        try:                               # read-only guard: installer / factory settings are blocked unless the
+            from sppro import settings as _settings   # matching gate is explicitly enabled (both OFF by default,
+            ro = _settings.read_only_reason(st['name'])   # so the default build keeps them read-only as before).
+            if ro and not _installer_factory_allowed(st['name']):
                 raise WriteError('%s is %s; selpi keeps these read-only' % (st['name'], ro))
         except _settings.SettingError:
             pass
