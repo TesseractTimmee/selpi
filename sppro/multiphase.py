@@ -147,14 +147,16 @@ PER_UNIT_ONLY = frozenset({
 })
 
 
-# CONFIG SETTINGS that live per-inverter (each unit's own memory), NOT in the one system-wide configuration.
-# Writing one on a multi-unit system must re-address to the target unit first (config_write.write_settings
-# unit=). Confirmed per-unit: the DC shunt zero-offsets (each inverter has its own shunts; SP LINK zeroes them
-# per unit via btnZeroShunt / gbServiceZeroShunts) and FanType (this box's fan hardware). Everything else
-# (grid protection, charge profile, schedules, limits) is one system-wide config applied via the primary.
-# All of these are installer-only today, so ALWAYS read-only; this set exists so that IF installer writes are
-# ever enabled, per-unit writes already target the right unit. The ~50 other factory/AcSolar read-only settings
-# are NOT yet classified — treated as system-wide (primary) until confirmed on real multi-unit hardware.
+# CONFIG SETTINGS whose VALUE genuinely differs per inverter (hardware calibration of one box): a write targets
+# that specific unit. Classified from the SP LINK 16.11 IL (30 Nov): the service block is written per-unit by
+# mServiceTab::SetSingleServiceSetting (re-addresses), but only the physical-hardware calibration has a different
+# value per box — the DC shunt zero-offsets (own shunts; SP LINK zeroes them per unit via btnZeroShunt /
+# gbServiceZeroShunts) and FanType. Everything else is the SAME value on every unit.
+# IMPORTANT (IL, mConfig::ConfigureInverter): SP LINK writes the SYSTEM config to EVERY unit in a loop
+# (ChangeDestinationSPProBySerial per unit) — it does NOT rely on primary->worker propagation. So a system-wide
+# write on a multi-unit system must go to ALL units, not just the primary (write_settings unit= currently writes
+# one unit; an all-units loop is the remaining multi-unit piece — see JOBS). All of these are installer-only
+# today (always read-only), so this is dormant until installer writes are enabled.
 PER_UNIT_SETTINGS = frozenset({
     'Shunt1UserZero', 'Shunt2UserZero', 'FanType',
 })
