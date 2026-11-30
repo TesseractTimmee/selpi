@@ -101,6 +101,29 @@ def _save(out_dir, stamp, label, memory):
     return path
 
 
+def write_all_units(reader, values: dict, passcode: int, units, out_dir='config-writes', log=print, **kw) -> dict:
+    """Write the same SYSTEM-WIDE values to EVERY unit of a multi-unit system, as SP LINK's ConfigureInverter does
+    (it writes the config to each unit; it does NOT rely on primary->worker propagation). `units` is a list of
+    {'index','serial'} (from multiphase.detect / serial_list); a single-unit system is just [{'index':0}]. Each
+    unit is written in its own session (re-addressed + serial-verified via write_settings unit=), the link always
+    restored to the primary. Returns {index: result-or-{'error':...}}; a per-unit failure is reported, not
+    swallowed, so an inconsistent multi-unit config is visible. For PER-UNIT-value settings (shunt zero, fan),
+    target one unit with write_settings(unit=) instead."""
+    out = {}
+    for u in units:
+        idx = u.get('index', 0)
+        try:
+            out[idx] = write_settings(reader, values, passcode, out_dir=out_dir, log=log, unit=u, **kw)
+        except Exception as e:                     # record and continue so the remaining units are still attempted
+            log('unit %s: write failed (%s)' % (idx, e))
+            out[idx] = {'error': str(e)}
+    failed = [i for i, r in out.items() if r.get('error')]
+    if failed:
+        log('WARNING: %d of %d units failed (%s) — the multi-unit config may be inconsistent'
+            % (len(failed), len(units), failed))
+    return out
+
+
 def write_setting(reader, name: str, value: int, passcode: int, out_dir='config-writes', force=False,
                   fresh_reader=None, log=print, unit=None) -> dict:
     """Write one setting (see write_settings). fresh_reader(): a new connection for relocking if this one fails.

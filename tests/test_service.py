@@ -32,8 +32,10 @@ class TestService(unittest.TestCase):
         s = sim_sppro.SimProtocol(mem or {})
         return s, Reader(lambda: s)
 
-    def test_disabled_by_default(self):
-        os.environ.pop('SELPI_ALLOW_SERVICE_COMMANDS', None)
+    def test_default_on_but_disablable(self):
+        os.environ.pop('SELPI_ALLOW_SERVICE_COMMANDS', None)      # default is now ON
+        self.assertTrue(service.commands_available())
+        os.environ['SELPI_ALLOW_SERVICE_COMMANDS'] = 'false'      # explicit opt-out
         s, r = self.sim()
         with self.assertRaises(service.ServiceError):
             service.reset(r, 'ac_input_energy', log=lambda *_: None)

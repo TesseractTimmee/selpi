@@ -129,6 +129,23 @@ class TestConfigWrite(unittest.TestCase):
         import struct as _st
         self.assertEqual([a for a, val in s.writes if a == 0xdfde], [])  # single-unit: no re-address
 
+    def test_write_all_units_loops_every_unit(self):
+        import struct as _struct
+        mem = {}
+        v = dict(live.VERIFIED)
+        for k, i in live.VERSIONS.items():
+            mem[live.VERSION_BASE + i] = _struct.pack('<H', v.get(k, 0))
+        mem[ADDRESS] = _struct.pack('<H', 2)
+        s = sim_sppro.SimProtocol(mem, multiphase=3)
+        r = Reader(lambda: s)
+        units = [{'index': 0, 'serial': 10000001}, {'index': 1, 'serial': 10000002}, {'index': 2, 'serial': 10000003}]
+        out = config_write.write_all_units(r, {SETTING: 0}, 1234, units, out_dir=self.out, log=lambda *_: None)
+        self.assertEqual(sorted(out), [0, 1, 2])                  # a result per unit
+        gw = [_struct.unpack('<H', val)[0] for a, val in s.writes if a == 0xdfde]
+        self.assertIn(1, gw)                                      # re-addressed to units 1 and 2
+        self.assertIn(2, gw)
+        self.assertEqual(gw[-1], 0)                               # link restored to the primary at the end
+
     def test_refuses_installer_only_and_factory_settings(self):
         from sppro import settings
         s, r = sim()

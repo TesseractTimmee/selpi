@@ -37,8 +37,11 @@ class ServiceError(Exception):
 
 
 def commands_available():
-    """Service commands are off unless explicitly enabled (they change a live inverter)."""
-    return os.environ.get('SELPI_ALLOW_SERVICE_COMMANDS', '').lower() in ('1', 'true', 'yes')
+    """The operational service commands (resets, Kaco/Fronius link reset, zero-shunt [current-guarded], set-SoC
+    [BMS-guarded], equalise, fan test, set-time) are ENABLED by default — set SELPI_ALLOW_SERVICE_COMMANDS=false
+    to turn them off. The sensitive ones (set-passcode, commissioning) and installer/factory writes keep their own
+    separate gates, which stay OFF by default."""
+    return os.environ.get('SELPI_ALLOW_SERVICE_COMMANDS', 'true').lower() in ('1', 'true', 'yes')
 
 
 def _enter_unit(reader, unit, log):
