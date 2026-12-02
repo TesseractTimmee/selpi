@@ -284,7 +284,8 @@ def check(reader, rid, changes):
     return result
 
 
-def write(reader, rid, changes, passcode, allow_out_of_range=False, ignore_rules=(), force=False, out_dir=None):
+def write(reader, rid, changes, passcode, allow_out_of_range=False, ignore_rules=(), force=False, out_dir=None,
+          backup_sink=None):
     if not config_write.writes_available():
         raise PermissionError('configuration is read-only in this build')
     if not writes_allowed():
@@ -308,6 +309,15 @@ def write(reader, rid, changes, passcode, allow_out_of_range=False, ignore_rules
         raise ValueError('the passcode is a number')
     r = config_write.write_settings(reader, raw_changes, passcode, out_dir=out_dir or 'config-writes', force=force,
                                     expected=s['memory'], log=lambda *_: None)
+    if backup_sink and r.get('written'):   # record the before/after snapshots as Backups-page entries so they list
+        label = ', '.join(c['setting'] for c in r['changes']) or '%d settings' % len(raw_changes)
+        try:
+            if r.get('before') is not None:
+                backup_sink(r['before'], 'before config write: %s' % label)
+            if r.get('memory') is not None:
+                backup_sink(r['memory'], 'after config write: %s' % label)
+        except Exception:
+            logging.exception('could not record the config-write backup in the Backups list')
     global _LATEST
     with _LOCK:
         READS.pop(rid, None)        # the configuration changed: the page must read again

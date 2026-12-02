@@ -291,11 +291,16 @@ JOBS = {}
 
 # ------------------------------------------------------------------------------------------- backups
 
-def backup_now(reason='manual'):
-    memory = SPPRO.use('config backup', config.read_memory, wait=READ_WAIT, deadline=BACKUP_DEADLINE)
-    stamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+def save_backup(memory, reason, stamp=None):
+    """Write a memory dict as a Backups-page entry (folder + settings.json + .SPLC + ServiceSettings.CSV). Used by
+    the daily/manual backup and by the before/after snapshots a configuration write takes, so all of them appear
+    in the Backups list + diff (and, being non-'scheduled', are exempt from pruning)."""
+    stamp = stamp or datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
     folder = os.path.join(BACKUPS, stamp)
-    os.makedirs(folder, exist_ok=True)
+    while os.path.exists(folder):          # keep stamps unique, e.g. the before + after of one write a second apart
+        stamp = (datetime.strptime(stamp, '%Y-%m-%d_%H-%M-%S') + timedelta(seconds=1)).strftime('%Y-%m-%d_%H-%M-%S')
+        folder = os.path.join(BACKUPS, stamp)
+    os.makedirs(folder)
     with open(os.path.join(folder, 'settings.json'), 'w') as fh:
         json.dump({'created': stamp, 'reason': reason, 'versions': SPPRO.versions,
                    'settings': config.settings(memory),
@@ -306,6 +311,11 @@ def backup_now(reason='manual'):
             fh.write(text)
     logging.info('backup %s (%s)', stamp, reason)
     return stamp
+
+
+def backup_now(reason='manual'):
+    memory = SPPRO.use('config backup', config.read_memory, wait=READ_WAIT, deadline=BACKUP_DEADLINE)
+    return save_backup(memory, reason)
 
 
 def list_backups():
@@ -643,7 +653,8 @@ class Handler(BaseHTTPRequestHandler):
                         r, body.get('read_id'), body.get('changes') or {}, body.get('passcode', ''),
                         allow_out_of_range=bool(body.get('allow_out_of_range')),
                         ignore_rules=body.get('ignore_rules') or [],
-                        out_dir=os.path.join(DATA, 'config-writes')), wait=READ_WAIT, deadline=WRITE_DEADLINE)
+                        out_dir=os.path.join(DATA, 'config-writes'),
+                        backup_sink=save_backup), wait=READ_WAIT, deadline=WRITE_DEADLINE)
                 except PermissionError as e:
                     return self._send(403, {'error': str(e)})
                 except config_write.WriteError as e:

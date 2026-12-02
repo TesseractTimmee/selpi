@@ -186,7 +186,7 @@ def write_settings(reader, values: dict, passcode: int, out_dir='config-writes',
         changes = [{'setting': st['name'], 'address': st['address'], 'old': before.get(st['address']), 'new': v}
                    for st, v in settings_]
         if not todo:
-            return {'written': False, 'changes': changes, 'backup': backup}
+            return {'written': False, 'changes': changes, 'backup': backup, 'before': before}
 
         steps = plan(todo[0][0], todo[0][1])
         written = False
@@ -224,7 +224,7 @@ def write_settings(reader, values: dict, passcode: int, out_dir='config-writes',
             c['new'] = after.get(st['address'])
             c['confirmed'] = c['new'] == v
         return {'written': written, 'changes': changes, 'other_changes': others, 'backup': backup, 'after': after_path,
-                'memory': after}
+                'before': before, 'memory': after}
     finally:
         if targeted:                           # always restore the link to the primary, even on error
             try:

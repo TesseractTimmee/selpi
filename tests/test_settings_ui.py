@@ -127,6 +127,24 @@ class TestConfigurationPage(unittest.TestCase):
         with self.assertRaises(ValueError):      # the read is used up: the page must read again
             settings_ui.check(r, rid, {})
 
+    def test_write_hands_before_and_after_to_the_backup_sink(self):
+        # regression: a config write must hand its before + after snapshots to the backup sink so they show up in
+        # the Backups list. They used to be written to a separate dir the list never scanned, so never appeared.
+        s, r = sim()
+        rid = settings_ui.read(r)['read_id']
+        c = settings_ui.check(r, rid, {'GeneratorRemoteStart': 'None'})
+        saved = []
+        out = settings_ui.write(r, rid, {'GeneratorRemoteStart': 'None'}, '1234', out_dir=self.tmp.name,
+                                ignore_rules=[p['id'] for p in c['problems']],
+                                backup_sink=lambda mem, reason: saved.append((reason, mem)))
+        self.assertTrue(out['written'])
+        self.assertEqual(len(saved), 2)
+        self.assertTrue(saved[0][0].startswith('before config write'))
+        self.assertTrue(saved[1][0].startswith('after config write'))
+        self.assertIn('GeneratorRemoteStart', saved[0][0])
+        self.assertEqual(saved[0][1][GRS], 2)      # before snapshot = the old raw value (Digital Control Input 2)
+        self.assertEqual(saved[1][1][GRS], 0)      # after snapshot  = the new raw value (None)
+
     def test_installer_only_is_read_only(self):
         s, r = sim()
         rid = settings_ui.read(r)['read_id']
