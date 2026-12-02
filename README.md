@@ -1,6 +1,6 @@
 # Selpi
 
-Selpi is woefully incomplete, but in the long run it will hopefully be a collection of basic utilties to monitor a Selectronic SP Pro 2 from a RaspberryPi.
+Selpi is a local, vendor-app-free toolkit for the Selectronic SP PRO inverter/charger. It speaks the SP PRO's own protocol (the one SP LINK uses) over a direct serial/USB link or Select.Live to: read every value SP LINK's data screens show, back up and change configuration and service settings, download the event/data logs, and expose the inverter to Home Assistant (add-on + integration) and an optional ESPHome bridge.
 
 Additional docs:
 
@@ -79,9 +79,9 @@ TP LINK can then be configured to connect to the device `selpi` is started on.
 
 # Acknowledgements
 
-This repository is primarily maintained by [David Schoen](http://github.com/neerolyte).
+The original `selpi` and its foundational protocol work are by [David Schoen](http://github.com/neerolyte), with foundational code and inspirational advice from [Justin Stafford](https://www.linkedin.com/in/justin-stafford-blueshift/).
 
-Foundational code and inspirational advice provided by [Justin Stafford](https://www.linkedin.com/in/justin-stafford-blueshift/).
+This fork — the complete live-field catalogue, configuration and service read/write support, the Home Assistant add-on + integration, and the ESPHome bridge — is developed and maintained by [Tesseract](https://github.com/TesseractTimmee).
 
 ## Configuration backup and data logs
 
