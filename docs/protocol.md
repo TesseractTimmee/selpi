@@ -411,10 +411,13 @@ charging follows the SoC in `0x355` against the active Solar Hybrid priority's s
 The SP PRO also offers a Modbus RTU map — **holding registers 8000–8106, 107 contiguous** (nothing below 8000
 or above 8106; no input-register space). Values are pre-scaled by the firmware. `ModbusRtuPort` `0xc0f5`,
 `ModbusRtuAddress` `0xc0f6` (`ModbusRtuPort` is the line format: 11 = 115200 8N1). It shares the firmware's
-enums with the logs. The map below was built by correlating each register against selpi's Select.Live decode
-and the event log across a real grid outage + generator runs (3 Dec 2026) on a **single-phase SPMC482** — so
-the L2/L3 slots read 0 here. Scale is `raw × scale → unit`. Confidence: **✓** confirmed (clean correlation /
-in production) · **~** provisional · **?** suspected (behaves consistently but selpi doesn't decode it to confirm).
+enums with the logs. Multi-phase systems are read by **re-addressing to a phase** — the per-phase registers
+reflect the accessed phase, not separate L2/L3 slots.
+
+Rows from Selectronic's **official** Modbus parameter list (SP PRO fw V14.47 / ACC V4.31+) are authoritative; that
+list is **partial** (8000–8028 and 8084–8099). The unlisted ranges (8029–8083, 8100–8106) are **reverse-engineered**
+by correlating each register against selpi's Select.Live decode + the event log across the 3 Dec 2026 grid outage
+and generator runs, and are flagged "RE". Scale is `raw × scale → unit`. Confidence: **✓** confirmed · **~** provisional · **?** suspected.
 
 Note: there is **no separate generator-power register** — "generator power/energy" vs "grid power/energy" is
 *derived* by splitting the single AC-source channel (8008 / 8013 / 8014) on the 8060 generator/source status.
@@ -425,53 +428,57 @@ Note: there is **no separate generator-power register** — "generator power/ene
 | 8001 | Battery SoC | ×0.1 % | ✓ |
 | 8002 | Battery power (signed, + = charge) | ×10 W | ✓ |
 | 8003 | Battery current | ×0.1 A | ✓ |
-| 8004 | Load power | ×10 W | ✓ |
-| 8005 | Load voltage | ×0.1 V | ✓ |
-| 8006 | Load frequency | ×0.1 Hz | ✓ |
-| 8007 | Load energy (today) | ×0.1 kWh | ✓ |
-| 8008 | AC-source power (signed; = generator when 8060 = gen running, else grid) | ×10 W | ✓ |
-| 8009 | AC-source voltage | ×0.1 V | ✓ |
-| 8010 | AC-source power, 2nd channel (scale unresolved) | — | ~ |
-| 8011 | AC-source frequency | ×0.1 Hz | ✓ |
-| 8012 | AC-source reactive power | ×10 var | ✓ |
-| 8013 | AC-source input energy (today) | ×0.1 kWh | ✓ |
-| 8014 | AC-source output / export energy (today) | ×0.1 kWh | ✓ |
-| 8015 | Inverter power | ×10 W | ✓ |
-| 8016 | Inverter/battery power (sibling of 8015; scale TBD) | — | ~ |
-| 8017 | Inverter reactive power | ×10 var | ✓ |
-| 8018 | Inverter / output mode enum (3 = Sync) | enum | ✓ |
+| 8004 | AC Load power | ×10 W | ✓ |
+| 8005 | AC Load voltage | ×0.1 V | ✓ |
+| 8006 | AC Load frequency | ×0.1 Hz | ✓ |
+| 8007 | AC Load energy | ×0.1 kWh | ✓ |
+| 8008 | AC Source power (signed; = generator when 8060 = gen running, else grid) | ×10 W | ✓ |
+| 8009 | AC Source voltage | ×0.1 V | ✓ |
+| 8010 | AC Source current | ×0.1 A | ✓ |
+| 8011 | AC Source frequency | ×0.1 Hz | ✓ |
+| 8012 | AC Source reactive | ×10 var | ✓ |
+| 8013 | AC Source input energy | ×0.1 kWh | ✓ |
+| 8014 | AC Source export energy | ×0.1 kWh | ✓ |
+| 8015 | AC Inverter power | ×10 W | ✓ |
+| 8016 | AC Inverter current | ×0.1 A | ✓ |
+| 8017 | Inverter reactive | ×10 var | ✓ |
+| 8018 | Output Status (0 Off, 1 Econo, 2 On, 3 Sync) | enum | ✓ |
 | 8019 | Battery temperature | ×0.1 °C | ✓ |
 | 8020 | Transformer temperature | ×0.1 °C | ✓ |
 | 8021 | Heatsink temperature | ×0.1 °C | ✓ |
-| 8022 | Solar-hybrid priority in force (0 = none) — the N in "Solar Hybrid Priority N - Begin/End" events | ×1 | ✓ |
-| 8023 | Active (negative) only when AC source present; suspected AC-source current or internal source target | — | ? |
-| 8024–8025 | Suspected charge/discharge/export current limits (shift with source state; cf. 8106 = 1500) | — | ? |
-| 8026 | Inverter/battery power family (always negative; scale TBD) | — | ~ |
-| 8027, 8043, 8048, 8050 | Boolean flags that flip on generator events (remote-run-requested / source-present / start-path) | 0/1 | ~ |
-| 8028–8044 | Read 0 throughout (incl. during gen runs) — reserved / off-feature generator block | — | ? |
-| 8046, 8054–8058 | Constant = 1 — feature-enabled bits | 0/1 | ~ |
-| 8059 | **AC-source status** enum (0 Not Present, 1 E-N Link Not Detected, 2 Source Lockout, 3 Inverter Lockout, 4 Capacity Limit, 5 Charger Lockout, 6 Outside operating range, 7 In Tolerance, 8 Volts too high for freq) | enum | ✓ |
-| 8060 | **Generator / source status** enum (0 Not Running, 1 Running, 2 Low Fuel, 3 No Fuel, 4 Fault, 5 Not Available, 6 Starting, 7 Retry Pause, 8 Stopping, 9 Disabled, 10 AC Source Present) — = event record word 25 | enum | ✓ |
-| 8061 | **Generator START reason** (`generator_reason` enum: 1 Front Panel, 2 Remote Run Request, 3 Run Schedule, 7 State of Charge, 20 Manual, …) | enum | ✓ |
-| 8062 | **Generator RUNNING reason** (same `generator_reason` enum: 14 Gen Fault, 15 Minimum Runtime, 16 Lock Out, 17 Battery Float, 18 Cooling Down, 29 Warming Up, …) | enum | ✓ |
-| 8063–8082, 8085, 8090–8094 | Read 0 — **L2/L3 phase data**; populate only on a 2/3-phase Powerchain (this unit is single-phase) | — | ? |
-| 8083 | Small 0–3 status/counter (selpi doesn't decode) | — | ? |
-| 8084 | DC-coupled (shunt 1) solar power (negative = solar) | ×−10 W | ✓ |
-| 8086–8087 | Battery current, smoothed (charge-negative) | ×0.2 A | ✓ |
-| 8088 | AC-coupled solar target | ×0.1 % | ✓ |
-| 8089 | AC-coupled (e.g. Fronius) solar power | ×10 W | ✓ |
-| 8095 | Battery voltage target (charge setpoint) | ×0.1 V | ✓ |
-| 8096 | Fan speed | ×1 % | ✓ |
-| 8097 | Battery input energy (today) | ×0.1 kWh | ✓ |
-| 8098 | Battery output energy (today) | ×0.1 kWh | ✓ |
-| 8099 | AC-coupled solar energy (today) | ×0.1 kWh | ✓ |
-| 8100 | Daily energy accumulator (DC-solar / load; scale TBD) | ~×0.1 kWh | ~ |
-| 8101 | Runtime | ×1 h | ✓ |
-| 8102 | Identity block (= 10102) | — | ~ |
-| 8103 | Identity / config (= 6) | — | ~ |
-| 8104 | Firmware version | ×0.01 (15.47) | ✓ |
-| 8105 | Comms-card software (= 511) | ×1 | ✓ |
-| 8106 | Suspected current-limit magnitude (= 1500) | — | ? |
+| 8022 | Solar Hybrid Priority Active (0 = none, other = priority N) | — | ✓ |
+| 8023 | AC Source Input Limit | ×10 W | ✓ |
+| 8024 | Grid Export Limit | ×10 W | ✓ |
+| 8025 | Charge Limit | ×10 W | ✓ |
+| 8026 | AC Load Support Limit | ×10 W | ✓ |
+| 8027 | Battery Charging Status (0 Normal, 1 Override, 2 Charger Off, 3 Renewable, 4 Restricted) | enum | ✓ |
+| 8028 | Inverter Shutdown Status (0 Not Active, 1 Active) | 0/1 | ✓ |
+| 8029–8058 | *RE / unlisted:* status / limit / charger block continuing 8023–8028 — incl. flags 8043/8048/8050 (remote-run / source-present / start-path, 0/1) and 8046/8054–8058 (feature-enabled, =1) | — | ~ |
+| 8059 | *RE:* **AC Source status** enum (0 Not Present, 1 E-N Link Not Detected, 2 Source Lockout, 3 Inverter Lockout, 4 Capacity Limit, 5 Charger Lockout, 6 Outside operating range, 7 In Tolerance, 8 Volts too high for freq) | enum | ✓ |
+| 8060 | *RE:* **Generator / source status** enum (0 Not Running, 1 Running, 2 Low Fuel, 3 No Fuel, 4 Fault, 5 Not Available, 6 Starting, 7 Retry Pause, 8 Stopping, 9 Disabled, 10 AC Source Present) — = event record word 25 | enum | ✓ |
+| 8061 | *RE:* **Generator START reason** (`generator_reason` enum: 1 Front Panel, 2 Remote Run Request, 3 Run Schedule, 7 State of Charge, 20 Manual, …) | enum | ✓ |
+| 8062 | *RE:* **Generator RUNNING reason** (same `generator_reason` enum: 14 Gen Fault, 15 Minimum Runtime, 16 Lock Out, 17 Battery Float, 18 Cooling Down, 29 Warming Up, …) | enum | ✓ |
+| 8063–8083 | *RE / unlisted:* read 0 here — inactive status / alarm / unfitted-channel registers (NOT L2/L3; multi-phase is read by re-addressing) | — | ? |
+| 8084 | Shunt 1 power | ×10 W | ✓ |
+| 8085 | Shunt 2 power (0 — no 2nd shunt fitted) | ×10 W | ✓ |
+| 8086 | 5-minute Battery Load (power) | ×10 W | ✓ |
+| 8087 | 15-minute Battery Load (power) | ×10 W | ✓ |
+| 8088 | AC Coupled Solar Target | ×0.1 % | ✓ |
+| 8089 | AC Coupled Solar #1 power | ×10 W | ✓ |
+| 8090–8093 | AC Coupled Solar #2–#5 power (0 — only #1 fitted) | ×10 W | ✓ |
+| 8094 | Target Charge Current | ×0.1 A | ✓ |
+| 8095 | Target Charge Voltage | ×0.1 V | ✓ |
+| 8096 | Fan Speed | ×0.1 % | ✓ |
+| 8097 | Battery Input Energy | ×0.1 kWh | ✓ |
+| 8098 | Battery Output Energy | ×0.1 kWh | ✓ |
+| 8099 | AC Coupled Input Energy | ×0.1 kWh | ✓ |
+| 8100 | *RE:* daily energy accumulator (DC-solar / load; scale TBD) | ~×0.1 kWh | ~ |
+| 8101 | *RE:* Runtime | ×1 h | ✓ |
+| 8102 | *RE:* identity block (= 10102) | — | ~ |
+| 8103 | *RE:* identity / config (= 6) | — | ~ |
+| 8104 | *RE:* firmware version | ×0.01 | ✓ |
+| 8105 | *RE:* comms-card software (= 511) | ×1 | ✓ |
+| 8106 | *RE:* suspected limit (= 1500) | — | ? |
 
 The full enum tables for every enum register (8018, 8059, 8060, 8061/8062, …) are in `sppro/splink_tables.json`.
 
