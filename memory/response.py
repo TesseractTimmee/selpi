@@ -30,6 +30,7 @@ class Response:
     def validate(self):
         self.validate_length()
         self.validate_crc()
+        self.validate_echo()
 
     def validate_length(self):
         actual = len(self.__message)
@@ -48,6 +49,18 @@ class Response:
         raise ValidationException(
             "Incorrect CRC (0x%(crc)s)" \
             % { 'crc': crc.as_hex().decode("utf-8") }
+        )
+
+    def validate_echo(self):
+        # A reply echoes the request it answers before any data (write() relies on this for writes; a query reply
+        # is [request][data][CRC], see memory()). Without checking it, a reply for a DIFFERENT request -- a late or
+        # stale one read after a Select.Live stall -- still passes length + CRC (chunked reads are all one length)
+        # and its data is sliced out as ours, silently shifting every field. Reject it so the reader resyncs.
+        echo = self.__request.get_message()
+        if self.__message[:len(echo)] == echo:
+            return
+        raise ValidationException(
+            "Reply does not echo the request (a reply meant for a different address?)"
         )
 
     def set_message(self, message: bytes):
