@@ -103,7 +103,7 @@ and reconnect on failure.
 ## Write unlock (SP LINK passcode)
 
 Writing configuration needs a passcode, the one SP LINK asks for before "Configure SP PRO". SP LINK sends
-it to the unit, and **the SP PRO checks it** (SP LINK 15.40 `fnAskForAndVerifyPasscode`): an unknown code
+it to the unit, and **the SP PRO checks it** (SP LINK 16.11 `fnAskForAndVerifyPasscode`): an unknown code
 leaves it locked. SP LINK also has a separate factory passcode field, so there are higher access levels;
 whether the unit itself limits which settings each level may write (or only SP LINK's screens do) is not
 known. SP LINK does:
@@ -139,7 +139,7 @@ SP LINK reads and writes the whole configuration as these blocks (word addresses
 | Block | Words | Content |
 |---|---|---|
 | `0xc000` | 197 | Common settings, slot 0–196 |
-| `0xc0e5` | 18 | Common settings, slot 197–214 (written as `0xc0e5`×9 + `0xc0ef`×8 in SP LINK 15.40) |
+| `0xc0e5` | 18 | Common settings, slot 197–214 (written as `0xc0e5`×9 + `0xc0ef`×8 in SP LINK 16.11) |
 | `0xc100` | 125 | Application type settings |
 | `0xc180` | 60 | Battery type settings |
 | `0xc800` | 193 | System scheduler settings |
@@ -249,7 +249,7 @@ seconds since 2001-01-01 00:00 **local time**.
 ## Event codes
 
 The complete operational (346) and alert (271) tables and all status enums are in `sppro/splink_tables.json`,
-matching SP LINK 15.40's texts; the codes below were seen on a real unit.
+matching SP LINK 16.11's texts; the codes below were seen on a real unit.
 
 ### Seen 14–17 Nov
 
@@ -305,7 +305,7 @@ matching SP LINK 15.40's texts; the codes below were seen on a real unit.
 # Live data (SP LINK's data screens)
 
 `sppro/live_fields.json` lists every value SP LINK's data screens show (288 fields: 249 numbers, 21 status
-codes, 18 raw such as serial numbers), matching SP LINK 15.40, memory map version 31.
+codes, 18 raw such as serial numbers), matching SP LINK 16.11, memory map version 31.
 selpi adds four derived fields of its own (`"derived"` in the table, no SP LINK name): `ac_source_power_in/out`
 and `dc_battery_power_in/out`, the signed powers split into >= 0 parts (the SP PRO reports import and charging as
 negative), so averages and statistics don't net the two directions out.
@@ -342,7 +342,7 @@ fields differ for versions below 20–25.
 
 ## Modbus profiles
 
-This SP LINK (15.40, non-installer download) has no Modbus profile setting: only `ModbusRtuPort` (line format)
+This SP LINK (16.11, non-installer download) has no Modbus profile setting: only `ModbusRtuPort` (line format)
 and `ModbusRtuAddress`. Modbus runs in the comms card (ACC) firmware; SP LINK embeds encrypted firmware images
 (`ACC.bin`, `SP_PRO_V14_58.bin`, `SP_PRO_V12_25_*.bin`, `G3Unified.bin`; entropy 8.0) and only CRC-checks and
 sends them, so the Modbus map can't be read from SP LINK. An installer build of SP LINK may differ.
@@ -362,7 +362,7 @@ sends them, so the Modbus map can't be read from SP LINK. An installer build of 
 
 ## Front panel buttons (SP LINK Quick View)
 
-SP LINK's Quick View front panel presses the SP PRO's buttons over the link (SP LINK 15.40,
+SP LINK's Quick View front panel presses the SP PRO's buttons over the link (SP LINK 16.11,
 `fclsMain::CommunicateButtonPress`). Each comms port has its own registers; use the set for the port in
 `0xa000` (low byte):
 
@@ -423,9 +423,9 @@ SP LINK reads this on connect (request type 17) and branches all display/config 
 Words: [0] config settings version, [1] service settings version, [2] memory map version,
 [3] event / [4] detailed / [5] daily-summary log formats, [14] string-inverter support,
 [15] comms card attached, [18] comms card revision, [20] comms card software.
-SP LINK 15.40's "latest" values are 48 / 14 / 31 / 3 / 3 / 5 (`ResetAllVersionToLatest`). It handles
+SP LINK 16.11's "latest" values are 48 / 14 / 31 / 3 / 3 / 5 (`ResetAllVersionToLatest`). It handles
 any older value; if any is newer it says "This version of SP LINK is older than the firmware inside
-the SP PRO" and disconnects. Its "firmware too old" path is never set in 15.40. The SP PRO firmware
+the SP PRO" and disconnects. Its "firmware too old" path is never set in 16.11. The SP PRO firmware
 number itself (15.47 here, `version_number`) is display-only; nothing is gated on it. Comms card
 software (511 here) gates some comms features (e.g. multiphase scan below 302).
 This unit (17 Nov 2026): 48 / 14 / 31 / 3 / 3 / 5, comms card rev 10, software 511.

@@ -85,7 +85,7 @@ This fork — the complete live-field catalogue, configuration and service read/
 
 ## Configuration backup and data logs
 
-Built from the protocol decoded in [docs/protocol.md](docs/protocol.md) (SP PRO firmware 15.47, SP LINK 15.40).
+Built from the protocol decoded in [docs/protocol.md](docs/protocol.md) (SP PRO firmware 15.47, SP LINK 16.11).
 
 ```
 selpi config show InitialReturnVoltage        # named settings with address and raw value
