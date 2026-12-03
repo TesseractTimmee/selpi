@@ -419,8 +419,10 @@ list is **partial** (8000–8028 and 8084–8099). The unlisted ranges (8029–8
 by correlating each register against selpi's Select.Live decode + the event log across the 3 Dec 2026 grid outage
 and generator runs, and are flagged "RE". Scale is `raw × scale → unit`. Confidence: **✓** confirmed · **~** provisional · **?** suspected.
 
-Note: there is **no separate generator-power register** — "generator power/energy" vs "grid power/energy" is
-*derived* by splitting the single AC-source channel (8008 / 8013 / 8014) on the 8060 generator/source status.
+Note: there is **no separate generator measurement set** — the AC-source registers (power 8008, voltage 8009,
+current 8010, frequency 8011, reactive 8012, energy 8013/8014) are **one channel** (the SP PRO has a single AC-source
+input; the changeover connects grid *or* generator). "Generator" vs "grid" power / voltage / current / frequency /
+energy is *derived* by splitting that set on the 8060 generator/source status — none have dedicated registers.
 
 | Reg | Meaning | raw × scale | Conf |
 |---|---|---|---|
