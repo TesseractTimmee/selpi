@@ -411,10 +411,11 @@ charging follows the SoC in `0x355` against the active Solar Hybrid priority's s
 The SP PRO also offers a Modbus RTU map — **holding registers 8000–8106, 107 contiguous** (nothing below 8000
 or above 8106; no input-register space). Values are pre-scaled by the firmware. `ModbusRtuPort` `0xc0f5`,
 `ModbusRtuAddress` `0xc0f6` (`ModbusRtuPort` is the line format: 11 = 115200 8N1). It shares the firmware's
-enums with the logs. The official list is headed *"applicable to the accessed SP PRO and phase only"* — how a
-multi-phase Powerchain exposes other phases/units over Modbus (a separate **slave address** per unit, separate
-registers, or combined-only) is **undetermined** from this single-phase unit, so the always-zero unlisted
-registers below *could* include per-phase (L2/L3) slots.
+enums with the logs. Multi-phase / multi-unit systems are a **multidrop RS485 bus with one Modbus slave address
+per SP PRO unit** (the official list is headed *"applicable to the accessed SP PRO and phase only"*; our Elfin
+gateway reads **slave 1** = this unit) — so other phases/units are read at **other slave addresses**, not other
+registers. The always-zero unlisted registers below are therefore *this* unit's reserved / unfitted / inactive
+slots, **not** phase mirrors.
 
 Rows from Selectronic's **official** Modbus parameter list (SP PRO fw V14.47 / ACC V4.31+) are authoritative; that
 list is **partial** (8000–8028 and 8084–8099). The unlisted ranges (8029–8083, 8100–8106) are **reverse-engineered**
@@ -462,7 +463,7 @@ energy is *derived* by splitting that set on the 8060 generator/source status �
 | 8060 | *RE:* **Generator / source status** enum (0 Not Running, 1 Running, 2 Low Fuel, 3 No Fuel, 4 Fault, 5 Not Available, 6 Starting, 7 Retry Pause, 8 Stopping, 9 Disabled, 10 AC Source Present) — = event record word 25 | enum | ✓ |
 | 8061 | *RE:* **Generator START reason** (`generator_reason` enum: 1 Front Panel, 2 Remote Run Request, 3 Run Schedule, 7 State of Charge, 20 Manual, …) | enum | ✓ |
 | 8062 | *RE:* **Generator RUNNING reason** (same `generator_reason` enum: 14 Gen Fault, 15 Minimum Runtime, 16 Lock Out, 17 Battery Float, 18 Cooling Down, 29 Warming Up, …) | enum | ✓ |
-| 8063–8083 | *RE / unlisted:* read 0 here — **undetermined**: reserved, inactive status/alarm, unfitted-channel, or possibly per-phase (L2/L3) slots — a single-phase unit can't distinguish. (The *named* zeros 8085 / 8090–8093 ARE channel-numbered per the official list, so those specifically are not phases.) | — | ? |
+| 8063–8083 | *RE / unlisted:* read 0 here — this unit's reserved / inactive status-alarm / unfitted-channel slots. **Not** other phases: a multi-phase Powerchain is a multidrop RS485 bus, so other units are separate Modbus slave addresses (see intro). | — | ? |
 | 8084 | Shunt 1 power | ×10 W | ✓ |
 | 8085 | Shunt 2 power (0 — no 2nd shunt fitted) | ×10 W | ✓ |
 | 8086 | 5-minute Battery Load (power) | ×10 W | ✓ |
