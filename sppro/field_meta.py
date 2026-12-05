@@ -73,18 +73,88 @@ DIAGNOSTIC = {'version_number', 'kaco_mode',
               'unit_model_number', 'unit_model_ratings', 'unit_rev_number'}   # device identity (product + hw rev)
 
 
+# --- entity icon ---------------------------------------------------------------------------------
+# Fields whose device_class already gives HA a sensible icon (power / energy / voltage / current /
+# frequency / temperature / battery / duration) are left alone (icon None). Everything else -- reactive
+# and apparent power, bare counts and percentages, enum status strings, bitfield flag sets and raw text
+# -- would otherwise show HA's generic domain fallback, so it gets an explicit mdi icon. Shared by the
+# ESP firmware (sensor / text_sensor schema) and the HA integration (sensor _attr_icon), via hints().
+_ICON_BY_KEY = {
+    'fan_speed': 'mdi:fan',
+    'days_to_equalise': 'mdi:battery-clock',
+    'days_since_equalise': 'mdi:battery-clock-outline',
+    'charge_status': 'mdi:battery-charging', 'charge_status_now': 'mdi:battery-charging',
+    'ac_out_status': 'mdi:power-plug',
+    'ac_source_status': 'mdi:transmission-tower',
+    'generator_status_from_led': 'mdi:engine',
+    'generator_start_reason': 'mdi:engine-outline',
+    'generator_running_reason': 'mdi:engine-outline',
+    'sys_reg_active_schedule': 'mdi:calendar-clock',
+    'unit_rev_number': 'mdi:information-outline',
+    'unit_model_number': 'mdi:chip',
+    'unit_model_ratings': 'mdi:label-outline',
+    'kaco_mode': 'mdi:solar-power',
+    'solar_hybrid_priority': 'mdi:solar-power',
+    'string_inverter_support': 'mdi:solar-power-variant',
+    'country_code': 'mdi:flag-outline',
+    'power_control_mode_enabled': 'mdi:tune-variant',
+    'disable_splink_login_password': 'mdi:form-textbox-password',
+    'tech_bms_model': 'mdi:chip',
+    'tech_bms_alarms': 'mdi:alert',
+    'tech_bms_warnings': 'mdi:alert-outline',
+}
+
+
+def icon(f, device_class):
+    """Explicit mdi icon for a field, or None to let its device_class / domain default stand.
+    device_class is the value hints() is about to return for this field."""
+    if device_class and device_class != 'enum':
+        return None                                   # already has a good device-class icon
+    key = f['key']
+    if key in _ICON_BY_KEY:
+        return _ICON_BY_KEY[key]
+    if key.startswith('digital_in_status'):
+        return 'mdi:electric-switch'
+    if key.startswith('digital_out_status'):
+        return 'mdi:electric-switch-closed'
+    unit = f['unit']
+    if unit == 'kvar':
+        return 'mdi:sine-wave'                        # reactive power
+    if unit == 'kVA':
+        return 'mdi:flash-outline'                    # apparent power
+    if unit == '%':
+        return 'mdi:percent-outline'
+    kind = f['kind']
+    if kind == 'bitfield':
+        if 'alarm' in key:
+            return 'mdi:alert'
+        if 'warning' in key:
+            return 'mdi:alert-outline'
+        if 'mod_status' in key:
+            return 'mdi:cog-outline'
+        return 'mdi:format-list-checks'
+    if kind == 'enum':
+        return 'mdi:state-machine'
+    if kind == 'raw':
+        return 'mdi:information-outline'
+    if unit == '':
+        return 'mdi:counter'                          # a bare number with no unit or device class
+    return 'mdi:gauge'
+
+
 def hints(f):
-    """Entity hints for a field: {device_class, state_class, precision, category}."""
+    """Entity hints for a field: {device_class, state_class, precision, category, icon}."""
     cat = 'diagnostic' if f['key'] in DIAGNOSTIC else None
     if f['kind'] == 'enum':
-        return {'device_class': 'enum', 'state_class': None, 'precision': None, 'category': cat}
+        return {'device_class': 'enum', 'state_class': None, 'precision': None, 'category': cat,
+                'icon': icon(f, 'enum')}
     if f['kind'] == 'raw':
         # A raw field whose formula yields text (e.g. "'Yes' if ... else 'No'", "'No factory limit'") must not be
         # a measurement sensor — HA rejects a string value for state_class=measurement and the entity goes
         # unavailable. Only number-valued raw fields get the measurement class.
         text = "'" in f.get('formula', '') or '"' in f.get('formula', '')
         return {'device_class': None, 'state_class': None if text else 'measurement',
-                'precision': None if text else 0, 'category': 'diagnostic'}
+                'precision': None if text else 0, 'category': 'diagnostic', 'icon': icon(f, None)}
     dc, prec = UNITS.get(f['unit'], (None, 2))
     if f['unit'] == '%' and 'soc' in f['key']:
         dc = 'battery'
@@ -99,7 +169,7 @@ def hints(f):
             sc = 'total_increasing'      # a real energy meter (today / lifetime / accumulator)
     elif f['unit'] == 'h' and f['key'].endswith('_acc'):
         sc = 'total_increasing'
-    return {'device_class': dc, 'state_class': sc, 'precision': prec, 'category': cat}
+    return {'device_class': dc, 'state_class': sc, 'precision': prec, 'category': cat, 'icon': icon(f, dc)}
 
 
 # --- same-quantity duplicates to drop from HA / ESP ----------------------------------------------
