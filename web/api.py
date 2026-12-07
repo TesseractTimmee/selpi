@@ -63,7 +63,9 @@ def catalog():
         if k in field_meta.HA_DROP:
             continue
         f = by_key[k]
-        sig = (tuple(f['words']), f['formula'], f.get('table'), f['kind'])   # model number vs rating share reg+formula, differ by table
+        # model number vs rating share reg+formula, differ by table; grid/generator energy share words+null
+        # formula, differ by accumulate sense.
+        sig = (tuple(f['words']), f['formula'], f.get('table'), f['kind'], (f.get('accumulate') or {}).get('sense'))
         if sig in seen:
             continue
         seen.add(sig)
@@ -79,6 +81,8 @@ def catalog():
                  'fast': f['screen'] in field_meta.FAST_SCREENS,   # poll on the integration's fast coordinator
 
                  'aggregatable': multiphase.aggregation(f['unit'], f['key']) is not None}   # rolls up to the System device
+        if f.get('accumulate'):   # integrated-over-time field (grid/generator energy); the integration accumulates it
+            entry['accumulate'] = f['accumulate']
         entry.update(field_meta.hints(f))
         if f['kind'] == 'enum':
             entry['options'] = sorted(set(tables.get(f['table'], {}).values()))

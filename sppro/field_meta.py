@@ -86,6 +86,7 @@ _ICON_BY_KEY = {
     'charge_status': 'mdi:battery-charging', 'charge_status_now': 'mdi:battery-charging',
     'ac_out_status': 'mdi:power-plug',
     'ac_source_status': 'mdi:transmission-tower',
+    'ac_input_from_generator': 'mdi:engine-outline',   # 0/1 gate for the grid/generator energy split
     'generator_status_from_led': 'mdi:engine',
     'generator_start_reason': 'mdi:engine-outline',
     'generator_running_reason': 'mdi:engine-outline',
@@ -105,9 +106,19 @@ _ICON_BY_KEY = {
 }
 
 
+# Icons that WIN over the device-class default (e.g. two energy sensors that must look different: grid vs
+# generator). Checked before the "device_class already gives an icon" short-circuit below.
+_ICON_FORCE = {
+    'grid_energy_in': 'mdi:transmission-tower-import',
+    'generator_energy_in': 'mdi:engine',
+}
+
+
 def icon(f, device_class):
     """Explicit mdi icon for a field, or None to let its device_class / domain default stand.
     device_class is the value hints() is about to return for this field."""
+    if f['key'] in _ICON_FORCE:
+        return _ICON_FORCE[f['key']]                  # explicit icon that overrides the device-class default
     if device_class and device_class != 'enum':
         return None                                   # already has a good device-class icon
     key = f['key']

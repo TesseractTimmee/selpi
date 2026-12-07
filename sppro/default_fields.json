@@ -7,6 +7,8 @@
  "grid_power_in": "Grid power in",
  "grid_power_out": "Grid power out",
  "generator_power_in": "Generator power in",
+ "grid_energy_in": "Grid energy in",
+ "generator_energy_in": "Generator energy in",
  "now_total_ac_power_kaco": "AC solar power",
  "dc_battery_power": "Battery power",
  "dc_battery_power_in": "Battery power in",

@@ -202,6 +202,12 @@ def read(reader, fields, unit=None):
 
 def evaluate(field, mem):
     """(value, text) for one field; value is a number, an enum code, or None if not available."""
+    # Accumulate fields (grid_energy_in / generator_energy_in) have no formula: they are integrated over time
+    # from a counter + gate, so the stateless engine can't produce them. They are computed by the ESP firmware
+    # (flash-persisted) and the HA integration (coordinator + RestoreSensor); the app only lists them. See their
+    # `accumulate` spec and selpi-field-pipeline.
+    if field.get('accumulate') or field.get('formula') is None:
+        return None, ''
     if any(int(a, 16) not in mem for a in field['words']):
         return None, ''
     scales = {name: mem.get(SCALE_BASE + i) for i, name in enumerate(SCALES)}   # None if the scale block was skipped

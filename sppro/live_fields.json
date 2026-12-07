@@ -6341,6 +6341,67 @@
    "derived": "selpi: AC source power in while synchronised (Output Mode 3 Sync) and Generator Status is 1 Running, 6 Starting (two-stage start: loads first) or 8 Stopping; else 0"
   },
   {
+   "key": "ac_input_from_generator",
+   "name": "AC Input From Generator",
+   "field": null,
+   "label": "AC input from generator",
+   "screen": "TechnicalDataSubTab",
+   "words": [
+    "0xa096",
+    "0xa07d"
+   ],
+   "formula": "((({0xa096} == 1) + ({0xa096} == 6) + ({0xa096} == 8)) * ({0xa07d} == 3))",
+   "unit": "",
+   "kind": "number",
+   "table": null,
+   "converter": null,
+   "derived": "selpi: 1 when AC input is coming from the generator (Generator Status 1 Running / 6 Starting / 8 Stopping AND Output Mode 3 Sync), else 0 \u2014 the gate for the grid/generator energy split, same rule as grid/generator_power_in"
+  },
+  {
+   "key": "grid_energy_in",
+   "name": "Grid Energy In",
+   "field": null,
+   "label": "Grid energy in (import)",
+   "screen": "ACHistorySubTab2",
+   "words": [
+    "0xa36e",
+    "0xa36f"
+   ],
+   "formula": null,
+   "accumulate": {
+    "of": "ac_input_kwh_total_acc",
+    "gate": "ac_input_from_generator",
+    "sense": "grid"
+   },
+   "unit": "kWh",
+   "kind": "number",
+   "table": null,
+   "converter": null,
+   "derived": "selpi: grid's share of AC-input energy. Each poll the increase in ac_input_kwh_total_acc is added here while NOT importing from the generator (ac_input_from_generator == 0, which includes not-synchronised \u2014 where AC input is ~0 anyway). Accumulated and persisted (ESP flash / HA state restore). grid_energy_in + generator_energy_in == ac_input_kwh_total_acc."
+  },
+  {
+   "key": "generator_energy_in",
+   "name": "Generator Energy In",
+   "field": null,
+   "label": "Generator energy in",
+   "screen": "ACHistorySubTab2",
+   "words": [
+    "0xa36e",
+    "0xa36f"
+   ],
+   "formula": null,
+   "accumulate": {
+    "of": "ac_input_kwh_total_acc",
+    "gate": "ac_input_from_generator",
+    "sense": "generator"
+   },
+   "unit": "kWh",
+   "kind": "number",
+   "table": null,
+   "converter": null,
+   "derived": "selpi: generator's share of AC-input energy. Each poll the increase in ac_input_kwh_total_acc is added here while importing from the generator (ac_input_from_generator == 1). Accumulated and persisted (ESP flash / HA state restore)."
+  },
+  {
    "key": "factory_batteryless",
    "name": "Batteryless",
    "field": "FactoryBatterylessMode",
