@@ -174,8 +174,10 @@ def hints(f):
         key = f['key']
         if 'avg' in key or 'previous' in key:
             sc = 'measurement'           # an average / last-period snapshot, not an accumulating meter
-        elif 'net' in key:
-            sc = 'total'                 # bidirectional: can go down, so total (not total_increasing)
+        elif 'net' in key or 'shunt' in key:
+            sc = 'total'                 # bidirectional, so total (not total_increasing): a net meter, or a
+                                         # shunt whose direction depends on its configured purpose (a Solar
+                                         # shunt charges and counts down; a Load shunt discharges and counts up)
         else:
             sc = 'total_increasing'      # a real energy meter (today / lifetime / accumulator)
     elif f['unit'] == 'h' and f['key'].endswith('_acc'):

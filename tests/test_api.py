@@ -48,6 +48,9 @@ class TestCatalog(unittest.TestCase):
         self.assertEqual(by['ac_loadk_wh_acc']['state_class'], 'total_increasing')
         self.assertEqual(by['ac_out_status']['options'], ['Econo', 'Idle', 'On', 'Sync'])
         self.assertEqual(by['inverter_run_hrs_total_acc']['state_class'], 'total_increasing')
+        # shunt energy is bidirectional (direction depends on the shunt's configured purpose: a Solar shunt
+        # charges and counts down), so it is `total`, not `total_increasing` (which would flag false resets).
+        self.assertEqual(by['shunt1k_wh_total_acc']['state_class'], 'total')
 
     def test_fast_flag_tracks_screens(self):
         from sppro import field_meta
