@@ -158,6 +158,37 @@ class AcSourcePowerFactor(unittest.TestCase):
         self.assertIsNone(live.evaluate(f, self._mem(0, 0))[0])                       # no source -> unavailable
 
 
+class AcSourceApparentPower(unittest.TestCase):
+    """AC source apparent power (kVA): derived like inverter_apparent_power from AC source real + reactive power,
+    completing the AC source real/reactive/apparent/PF set. Unlike PF (0/0 -> undefined), apparent is sqrt(P^2+Q^2)
+    so it is a valid 0 when there is no source, not unavailable."""
+
+    def _mem(self, raw_p, raw_q):
+        m = mem_with(BY_KEY['ac_source_power'], raw_p)                               # 0xa0ab (real)
+        m[int(BY_KEY['ac_source_reactive_power']['words'][0], 16)] = raw_q & 0xffff  # 0xa082 (reactive)
+        return m
+
+    def test_in_catalog_like_inverter_apparent(self):
+        from web import api
+        cat = {c['key']: c for c in api.catalog()}
+        ap, inv = cat['ac_source_apparent_power'], cat['inverter_apparent_power']
+        self.assertEqual(ap['name'], 'AC Source Apparent Power')
+        self.assertEqual(ap['unit'], 'kVA')
+        self.assertEqual((ap['unit'], ap['kind'], ap['state_class'], ap['device_class']),
+                         (inv['unit'], inv['kind'], inv['state_class'], inv['device_class']))
+        self.assertFalse(ap['default'])                      # extra; enabled per-config, like the PFs
+        self.assertEqual(ap['screen'], 'TechnicalDataSubTab')
+
+    def test_formula(self):
+        f = BY_KEY['ac_source_apparent_power']
+        self.assertEqual(f['words'], ['0xa0ab', '0xa082'])
+        p = abs(live.evaluate(BY_KEY['ac_source_power'], self._mem(100, 0))[0])        # |real| at raw 100
+        self.assertAlmostEqual(live.evaluate(f, self._mem(100, 0))[0], p)              # purely real -> |P|
+        self.assertAlmostEqual(live.evaluate(f, self._mem(0, 100))[0], p)             # purely reactive -> |Q|
+        self.assertAlmostEqual(live.evaluate(f, self._mem(100, 100))[0], p * 2 ** 0.5)  # sqrt(P^2+Q^2)
+        self.assertAlmostEqual(live.evaluate(f, self._mem(0, 0))[0], 0.0)             # no source -> 0 kVA (valid)
+
+
 class FeatureGate(unittest.TestCase):
     """Feature gating: fields tagged bms/ac_solar are present only when the unit has that feature."""
     class _R:

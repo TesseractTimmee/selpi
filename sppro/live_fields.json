@@ -3870,6 +3870,21 @@
    "converter": "fnConvertSignedACPowerFactorValueToString"
   },
   {
+   "key": "ac_source_apparent_power",
+   "name": "AC Source Apparent Power",
+   "label": "AC Source Power",
+   "screen": "TechnicalDataSubTab",
+   "words": [
+    "0xa0ab",
+    "0xa082"
+   ],
+   "formula": "abs(sqrt((s16({0xa0ab}) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))*(s16({0xa0ab}) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0))) + (s16({0xa082}) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))*(s16({0xa082}) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))))",
+   "unit": "kVA",
+   "kind": "number",
+   "table": null,
+   "converter": "fnConvertSignedACApparentPowerValueToString"
+  },
+  {
    "key": "transformer_temperature",
    "name": "Transformer Temperature",
    "field": "TransformerTemperature",

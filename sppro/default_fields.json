@@ -59,5 +59,8 @@
  "sys_reg_export_on_demand_target": "Export On Demand Target",
  "unit_model_number": "Model",
  "unit_model_ratings": "Model Rating",
- "unit_rev_number": "Hardware Revision"
+ "unit_rev_number": "Hardware Revision",
+ "shunt2_power": "Shunt 2 power",
+ "shunt1k_wh_total_acc": "Shunt 1 energy",
+ "shunt2k_wh_total_acc": "Shunt 2 energy"
 }
