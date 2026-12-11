@@ -129,6 +129,35 @@ class SysRegFields(unittest.TestCase):
         self.assertAlmostEqual(live.evaluate(f, mem_with(f, -50))[0], -0.5)   # signed
 
 
+class AcSourcePowerFactor(unittest.TestCase):
+    """AC source power factor: derived in the app (like inverter_power_factor) from AC source real + reactive
+    power, so it flows natively to the integration and the ESP. There is no load PF: the SP PRO reports load
+    real power but no load reactive/apparent, so only inverter and AC source have a power factor."""
+
+    def _mem(self, raw_p, raw_q):
+        m = mem_with(BY_KEY['ac_source_power'], raw_p)                               # 0xa0ab (real)
+        m[int(BY_KEY['ac_source_reactive_power']['words'][0], 16)] = raw_q & 0xffff  # 0xa082 (reactive)
+        return m
+
+    def test_in_catalog_like_inverter_pf(self):
+        from web import api
+        cat = {c['key']: c for c in api.catalog()}
+        pf, inv = cat['ac_source_power_factor'], cat['inverter_power_factor']
+        self.assertEqual(pf['name'], 'AC Source Power Factor')
+        self.assertEqual((pf['unit'], pf['kind'], pf['state_class'], pf['device_class']),
+                         (inv['unit'], inv['kind'], inv['state_class'], inv['device_class']))
+        self.assertFalse(pf['default'])                      # extra; enabled per-config
+        self.assertEqual(pf['screen'], 'TechnicalDataSubTab')
+
+    def test_formula(self):
+        f = BY_KEY['ac_source_power_factor']
+        self.assertEqual(f['words'], ['0xa0ab', '0xa082'])
+        self.assertAlmostEqual(live.evaluate(f, self._mem(100, 0))[0], 1.0)           # purely real
+        self.assertAlmostEqual(live.evaluate(f, self._mem(0, 100))[0], 0.0)           # purely reactive
+        self.assertAlmostEqual(live.evaluate(f, self._mem(100, 100))[0], 1 / 2 ** 0.5)  # 45 deg
+        self.assertIsNone(live.evaluate(f, self._mem(0, 0))[0])                       # no source -> unavailable
+
+
 class FeatureGate(unittest.TestCase):
     """Feature gating: fields tagged bms/ac_solar are present only when the unit has that feature."""
     class _R:

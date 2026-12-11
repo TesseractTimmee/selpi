@@ -3855,6 +3855,21 @@
    "converter": "fnConvertSignedACSourceReactivePowerValueToString"
   },
   {
+   "key": "ac_source_power_factor",
+   "name": "AC Source Power Factor",
+   "label": "Power Factor",
+   "screen": "TechnicalDataSubTab",
+   "words": [
+    "0xa0ab",
+    "0xa082"
+   ],
+   "formula": "abs((s16({0xa0ab}) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))) / sqrt((s16({0xa0ab}) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))*(s16({0xa0ab}) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0))) + (s16({0xa082}) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))*(s16({0xa082}) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0))))",
+   "unit": "",
+   "kind": "number",
+   "table": null,
+   "converter": "fnConvertSignedACPowerFactorValueToString"
+  },
+  {
    "key": "transformer_temperature",
    "name": "Transformer Temperature",
    "field": "TransformerTemperature",
