@@ -147,8 +147,10 @@ class Api:
                 'serial': self.identity.get('serial'), 'firmware': self.firmware,
                 'versions': self.sppro.versions, 'version_problems': self.sppro.version_problems,
                 'units': units, 'multi': self.multi,          # units first: discovery sets self.multi
-                'buttons': sorted(API_BUTTONS) + ['on'], 'controls': sorted(CONTROLS),
-                'identify': True,     # per-inverter flash-LEDs (POST /api/v1/identify?unit=N); benign, no passcode
+                # name+icon per key (field_meta is the single source, shared with the ESP firmware)
+                'buttons': {k: field_meta.BUTTON_META[k] for k in sorted(API_BUTTONS) + ['on']},
+                'controls': {k: field_meta.CONTROL_META[k] for k in sorted(CONTROLS)},
+                'identify': field_meta.IDENTIFY_META,   # truthy; name+icon for per-inverter flash-LEDs (POST /api/v1/identify?unit=N)
                 'hw': self.identity.get('hw'),          # Hardware Revision -> HA device hw_version
                 'map_version': self.map_version,        # unit's memory-map version (for the field map gate)
                 'features': sorted(self.features) if self.features is not None else None}   # present feature groups

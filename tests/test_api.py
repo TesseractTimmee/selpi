@@ -201,7 +201,9 @@ class TestButtons(unittest.TestCase):
         self.api = api.Api(self.inv, Busy, lambda r: None, lambda: [], {}, 'id1')
 
     def test_press(self):
-        self.assertEqual(self.api.info()['buttons'], ['generator', 'silence', 'on'])
+        buttons = self.api.info()['buttons']   # {key: {name, icon}} - single source shared with the ESP
+        self.assertEqual(sorted(buttons), ['generator', 'on', 'silence'])
+        self.assertEqual(buttons['generator']['name'], 'Generator start-stop')
         code, body = self.post(self.api, 'generator')
         self.assertEqual(code, 200)
         self.assertEqual(body['register'], '0xa232')
@@ -249,7 +251,9 @@ class TestControls(unittest.TestCase):
         self.api = api.Api(self.inv, Busy, lambda r: None, lambda: [], {}, 'id1')
 
     def test_info_lists_controls(self):
-        self.assertEqual(self.api.info()['controls'], ['equalise', 'generator', 'output'])
+        controls = self.api.info()['controls']   # {key: {name, icon}} - single source shared with the ESP
+        self.assertEqual(sorted(controls), ['equalise', 'generator', 'output'])
+        self.assertEqual(controls['generator']['name'], 'Generator')
 
     def test_info_exposes_identity_for_the_device(self):
         info = self.api.info()

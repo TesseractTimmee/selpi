@@ -95,7 +95,7 @@ _ICON_BY_KEY = {
     'unit_model_number': 'mdi:chip',
     'unit_model_ratings': 'mdi:label-outline',
     'kaco_mode': 'mdi:solar-power',
-    'solar_hybrid_priority': 'mdi:solar-power',
+    'sys_reg_active_schedule': 'mdi:solar-power',   # display name "Solar Hybrid Priority"
     'string_inverter_support': 'mdi:solar-power-variant',
     'country_code': 'mdi:flag-outline',
     'power_control_mode_enabled': 'mdi:tune-variant',
@@ -200,3 +200,24 @@ HA_DROP = {'battery_volts_in_tech_tab', 'ac_inverter_rms_volts', 'charge_status'
 # are whole-block: over Select.Live the cost is per round trip, not per register, so reading each screen's one
 # contiguous block beats many scattered partial reads of just the power registers.
 FAST_SCREENS = {'NowSubTab', 'TechnicalDataSubTab'}
+
+
+# --- control / button presentation ----------------------------------------------------------------
+# HA display name + icon for the state-aware controls (sppro/controls.py), the front-panel buttons
+# (sppro/buttons.py) and identify. Single source for BOTH the integration (served at /api/v1/info)
+# and the ESP firmware (synced in with this file), so a Generator switch/button is named identically
+# in each. Keys match the API: buttons generator/silence/on, controls generator/output/equalise,
+# and identify. (The ESP's button key "on_idle" maps to "on"; its "identify" button to IDENTIFY.)
+BUTTON_META = {
+    # no "/" in names: ESPHome reserves it as a URL path separator and would substitute a glyph,
+    # making the ESP name differ from the integration's. Entity ids are unaffected (slug is identical).
+    'generator': {'name': 'Generator start-stop', 'icon': 'mdi:engine'},
+    'silence':   {'name': 'Silence alarm',        'icon': 'mdi:volume-off'},
+    'on':        {'name': 'Inverter ON-IDLE (long press)', 'icon': 'mdi:power'},
+}
+CONTROL_META = {
+    'generator': {'name': 'Generator',       'icon': 'mdi:engine'},
+    'output':    {'name': 'Inverter output', 'icon': 'mdi:power'},
+    'equalise':  {'name': 'Request equalise', 'icon': 'mdi:battery-sync'},
+}
+IDENTIFY_META = {'name': 'Identify (flash LEDs)', 'icon': 'mdi:led-on'}
