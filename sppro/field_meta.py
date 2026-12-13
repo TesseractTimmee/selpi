@@ -205,21 +205,26 @@ FAST_SCREENS = {'NowSubTab', 'TechnicalDataSubTab'}
 
 
 # --- control / button presentation ----------------------------------------------------------------
-# HA display name + icon for the state-aware controls (sppro/controls.py), the front-panel buttons
-# (sppro/buttons.py) and identify. Single source for BOTH the integration (served at /api/v1/info)
-# and the ESP firmware (synced in with this file), so a Generator switch/button is named identically
-# in each. Keys match the API: buttons generator/silence/on, controls generator/output/equalise,
-# and identify. (The ESP's button key "on_idle" maps to "on"; its "identify" button to IDENTIFY.)
+# HA display name, icon, entity-category and enabled-by-default for the state-aware controls
+# (sppro/controls.py), the front-panel buttons (sppro/buttons.py) and identify. SINGLE SOURCE for BOTH
+# the integration (served verbatim at /api/v1/info) and the ESP firmware (synced in with this file), so
+# a Generator switch/button is presented identically in each — name, icon AND classification. Keys match
+# the API: buttons generator/silence/on, controls generator/output/equalise, and identify. (The ESP's
+# button key "on_idle" maps to "on"; its "identify" button to IDENTIFY.)
+#   category: None -> a Control (no HA entity_category); else 'config' / 'diagnostic'.
+#   enabled_default: False -> declared but off in HA until enabled. The protected controls that can cut AC
+#     (ON/IDLE long press, Inverter output) and the Generator switch (the momentary Generator button is
+#     preferred) default off; everything else is on.
 BUTTON_META = {
     # no "/" in names: ESPHome reserves it as a URL path separator and would substitute a glyph,
     # making the ESP name differ from the integration's. Entity ids are unaffected (slug is identical).
-    'generator': {'name': 'Generator start-stop', 'icon': 'mdi:engine'},
-    'silence':   {'name': 'Silence alarm',        'icon': 'mdi:volume-off'},
-    'on':        {'name': 'Inverter ON-IDLE (long press)', 'icon': 'mdi:power'},
+    'generator': {'name': 'Generator start-stop', 'icon': 'mdi:engine',    'category': None, 'enabled_default': True},
+    'silence':   {'name': 'Silence alarm',        'icon': 'mdi:volume-off', 'category': None, 'enabled_default': True},
+    'on':        {'name': 'Inverter ON-IDLE (long press)', 'icon': 'mdi:power', 'category': None, 'enabled_default': False},
 }
 CONTROL_META = {
-    'generator': {'name': 'Generator',       'icon': 'mdi:engine'},
-    'output':    {'name': 'Inverter output', 'icon': 'mdi:power'},
-    'equalise':  {'name': 'Request equalise', 'icon': 'mdi:battery-sync'},
+    'generator': {'name': 'Generator',       'icon': 'mdi:engine',       'category': None, 'enabled_default': False},
+    'output':    {'name': 'Inverter output', 'icon': 'mdi:power',        'category': None, 'enabled_default': False},
+    'equalise':  {'name': 'Request equalise', 'icon': 'mdi:battery-sync', 'category': None, 'enabled_default': True},
 }
-IDENTIFY_META = {'name': 'Identify (flash LEDs)', 'icon': 'mdi:led-on'}
+IDENTIFY_META = {'name': 'Identify (flash LEDs)', 'icon': 'mdi:led-on', 'category': None, 'enabled_default': True}

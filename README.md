@@ -54,7 +54,7 @@ options:
 
 # Commands
 
- * `selpi live [--screen now,today,tech,dc,ac,...|all] [--json] [--list]`: every value SP LINK's data screens show (288 fields, see docs/protocol.md "Live data").
+ * `selpi live [--screen now,today,tech,dc,ac,...|all] [--json] [--list]`: every value SP LINK's data screens show (see docs/protocol.md "Live data").
 
 
 Selpi uses a sub command structure meaning the base `selpi` accepts multiple commands that run it in different modes.
