@@ -65,8 +65,8 @@ class TestConfigurationPage(unittest.TestCase):
         self.assertTrue(lay['writes_allowed'])
 
     def test_help(self):
-        """settings_help.json: every key names a real group / setting, every non-factory group gets help, and the
-        Solar Hybrid priorities share their numbered groups' text."""
+        """settings_help.json: every key names a real group / setting, every visible field gets help (group help
+        is optional, only where a group needs describing), and numbered copies share their text."""
         import re
         help_ = settings._load('settings_help.json')
         groups = {g['id']: g for t in settings_ui.layout()['tabs'] for st in t['subtabs'] for g in st['groups'] if g['id']}
@@ -74,11 +74,9 @@ class TestConfigurationPage(unittest.TestCase):
         self.assertEqual([k for k in help_['groups'] if k not in bases], [])
         self.assertEqual([k for k in help_['settings'] if k not in settings.META], [])
         lay = settings_ui.layout()
-        missing = [g['title'] for t in lay['tabs'] if t['title'] != 'Factory Mode Settings'
-                   for st in t['subtabs'] for g in st['groups'] if not g.get('help')]
-        self.assertEqual(missing, [])
         self.assertEqual(groups['gbACSourcePowerControlSysSched3']['help'], groups['gbACSourcePowerControlSysSched8']['help'])
-        self.assertEqual(groups['gbFloatStage']['help_page'], 40)
+        self.assertEqual(groups['gbChargeTempComp']['help_page'], 40)
+        self.assertNotIn('help', groups['gbFloatStage'])
         unhelped = [r['setting'] for t in lay['tabs'] if t['title'] != 'Factory Mode Settings' for st in t['subtabs']
                     for g in st['groups'] for r in g['rows'] if not r.get('hidden') and not r.get('help')]
         self.assertEqual(unhelped, [])     # every visible field has its own help

@@ -2,368 +2,164 @@
  "source": "Short help for the SP PRO configuration groups and settings, written for selpi.",
  "groups": {
   "gbQuickStart": {
-   "page": 34,
-   "text": "The core of the configuration. Unit Application (Off Grid, Mobile or Solar Hybrid) and Battery Type each load a set of defaults that many other settings depend on, so change them first and review the rest afterwards. AC Source Power is the most the unit should draw from the grid or generator; it only goes over this when the load is bigger than the inverter plus this limit. Battery Capacity drives the State of Charge calculation: use the capacity at the system's typical daily discharge rate, and err low if unsure. SoC control needs shunts on every DC charge source or DC load that bypasses the SP PRO (managed batteries supply SoC over their BMS link instead)."
+   "text": "Core settings: Unit Application and Battery Type load defaults for many other settings, so set them first.",
+   "page": 34
   },
   "gbShunt": {
-   "page": 69,
-   "text": "External DC current shunts measure battery current that does not pass through the SP PRO (DC-coupled solar, DC loads), so the State of Charge stays accurate. Enter the shunt's rating as millivolts at full-scale current (a 75 mV / 100 A shunt: Max Voltage 75, Max Current 100). The SP PRO's own battery current needs no shunt. In a Powerchain system shunts belong on the L1 manager only."
+   "text": "External DC shunts measure currents that bypass the SP PRO (DC solar, DC loads) so State of Charge stays accurate.",
+   "page": 69
   },
   "gbEconoMode": {
-   "page": 35,
-   "text": "Legacy setting; Econo (power save) mode is no longer available."
-  },
-  "gbACOutput": {
-   "page": 35,
-   "text": "Nominal output voltage and frequency of the inverter (230/240 V, 50 Hz in Australia). Frequency is fixed at 50 Hz from firmware 14.00."
-  },
-  "gbDCShutdown": {
-   "page": 35,
-   "text": "How far the battery may be discharged before the inverter shuts down. The cut-off voltage slides between the 0% Load value (no battery load) and the 100% Load value (battery current = C/5), so heavier loads are allowed a lower voltage. Only power drawn from the battery counts as load: if solar covers the whole load, the 0% value applies. Recovery Voltage is where the inverter restarts after a low-voltage shutdown; set it high enough that the battery has genuinely recovered."
-  },
-  "gbInverterLockout": {
-   "page": 62,
-   "text": "A digital input that switches the inverter section off (no charging or discharging), typically wired to a BMS warning output as a failsafe. Shutdown Level picks whether the input is active high or low. Off grid, an auto-start generator still starts while the input is active to keep the site powered. A managed battery with a serious BMS fault triggers the same shutdown."
-  },
-  "gbLimits": {
-   "page": 36,
-   "text": "Max Charge Voltage is the absolute ceiling for any charge stage. Hi Battery Alert raises an alarm above its voltage and clears below Hi Battery Alert Clear. With Generic AC Coupling or a String Inverter configured it is also a protection: after a few seconds over the alert voltage the SP PRO ramps its output to 55 Hz so AC-coupled grid inverters disconnect."
+   "text": "Legacy; Econo mode is no longer available.",
+   "page": 35
   },
   "gbAcCoupledInstantTrip": {
-   "page": 36,
-   "text": "Legacy: battery voltage at which managed AC-coupled solar was tripped to zero. Not used by current firmware."
+   "text": "Legacy; not used by current firmware.",
+   "page": 36
   },
   "gbBatteryBmsScaling": {
-   "page": 36,
-   "text": "Only used with a BMS-connected battery. Lets the charge target voltage drop slightly once the battery is full, which some lithium chemistries need."
-  },
-  "gbBattEqualise": {
-   "page": 37,
-   "text": "Periodic Charge forces a full charge at a regular interval. Charge to Equalise: when the period expires an equalise is queued and runs the next time the battery reaches Float (renewables permitting; after 2 days the generator is started to finish it). Charge to Float: if Float is not reached within the period, a Float is requested and, after 2 days, the generator is started. An equalise done by an external charger is recognised and reschedules the next one. Periodic Recharge when on Float suits systems that sit on Float for long periods (grid-connected, marinas)."
-  },
-  "gbMidPointMonitoring": {
-   "page": 37,
-   "text": "Compares the two halves of the battery bank (needs an extra sense wire to the mid-point). A difference larger than Mid Point Range raises a warning, an early sign that the bank needs an equalise or has a weak cell."
-  },
-  "gbSOCSettings": {
-   "page": 37,
-   "text": "Peukert's exponent is a legacy setting: firmware 7.06 and later learns the battery's behaviour itself."
-  },
-  "gbOverTempProtection": {
-   "page": 37,
-   "text": "Reduces charge current as battery temperature climbs past Limit Charge, by Limit Rate per degree. With the defaults, current falls 10% per degree above 45°C, reaching zero at 55°C."
+   "text": "Only used with a BMS-connected battery.",
+   "page": 36
   },
   "gbBMSBatteryDischargeSurge": {
-   "text": "Short-term discharge allowance for BMS-managed batteries: how far (Surge Percent) and for how long (Surge Time) discharge may exceed the BMS limit, and how often (Surge Duty).; check the battery integration notes before changing."
-  },
-  "gbChargeSettings": {
-   "page": 38,
-   "text": "Max Charge Current caps total battery charge current from all sources, as a % of battery capacity: with 900 Ah at 10% the cap is 90 A, so with 40 A of DC solar the SP PRO adds at most 50 A. Initial Return Voltage / SoC: once in Float, if the voltage stays at or below the return voltage for 2 minutes, or SoC drops to the return SoC, a new charge cycle starts. The return voltage shows red when it sits too close to the float voltages."
+   "text": "BMS-managed batteries only."
   },
   "gbInitialStage": {
-   "page": 39,
-   "text": "First charge stage: raise battery voltage quickly at high current. Set the target Voltage, the Current (as % of Max Charge Current) and how long to hold that voltage before moving to Bulk."
-  },
-  "gbBulkStage": {
-   "page": 39,
-   "text": "Main charge stage: usually a higher voltage than Initial at somewhat lower current (% of Max Charge Current). Time is how long the voltage is held before moving on; normally longer than Initial."
-  },
-  "gbAbsorbptionStage": {
-   "page": 39,
-   "text": "Finishing stage: usually the highest regular voltage at a lower current. It ends and moves to Float either when charge current has settled (see Absorb-Float Transition) or when Max Time at voltage has run out, whichever comes first."
+   "text": "Charging runs Initial → Bulk → Absorption → Float, with a periodic Equalise.",
+   "page": 39
   },
   "gbAbsorpFloatTransition": {
-   "page": 39,
-   "text": "Ends Absorption early once the battery has stopped taking much more charge: if net charge current changes by less than Net Change (% of capacity) over Change Time, the charger moves to Float. With 900 Ah, 1% and 30 min, that means less than 9 A of change in 30 minutes. Uses the System SoC shunt current when one is configured."
-  },
-  "gbFloatStage": {
-   "page": 40,
-   "text": "Maintenance voltage after a full charge, held without exceeding the Float current. If the grid or generator stays connected for over 24 hours, the charger drops to the Long Term voltage. SoC is set to 100% when Float is entered."
-  },
-  "gbEqualiseStage": {
-   "page": 40,
-   "text": "Occasional deliberate overcharge to even out cell voltages (and stir the electrolyte in flooded cells). Holds the equalise Voltage for the equalise Time without exceeding the Current. For sealed batteries it may be the absorption voltage held for longer; follow the battery maker's advice."
+   "text": "Ends Absorption early once the battery has stopped taking much charge; this or Absorption's Max Time, whichever comes first.",
+   "page": 39
   },
   "gbChargeTempComp": {
-   "page": 40,
-   "text": "Adjusts lead-acid charge voltages for battery temperature, in mV per °C per 2 V cell: Ref. A Temp. Co. applies below Reference Temp. A, Ref. B Temp. Co. above Reference Temp. B, with no adjustment in between. The page shows the resulting change for the whole bank. Not available for lithium battery types."
+   "text": "Lead-acid only: shifts charge voltages with battery temperature, with no change between Temp. A and Temp. B.",
+   "page": 40
   },
   "gbPrimarySource": {
-   "page": 41,
-   "text": "When the SP PRO disconnects from and reconnects to the main AC source. Disconnect limits are % of nominal voltage and frequency; outside them it disconnects. Connect limits plus the Reconnect Delay (grid only) govern reconnection. Defaults suit Australia/NZ. For Solar Hybrid (AS4777.2:2020) these are grid-protection settings, locked behind the installer code."
+   "text": "When the SP PRO disconnects from and reconnects to the main AC source. Under AS4777.2:2020 these are grid-protection settings, locked behind the installer code.",
+   "page": 41
   },
   "gbAlternativeSource": {
-   "page": 42,
-   "text": "A second AC source with its own limits (a backup generator, a second generator, or shore power), used instead of the Primary Source settings and AC Source Power while the configured digital input (Normal/Alternate Input Power Selector) is active. Set Alternate AC Source Power to the generator's continuous rating or the shore supply's rating. Not available for Solar Hybrid (AS4777.2:2020); a grid-connected backup generator needs the Grid Fail Generator Backup option instead."
-  },
-  "gbAcSourceLogging": {
-   "page": 42,
-   "text": "Power-quality logging: records an event whenever the AC input's peak voltage exceeds this level (peak, not RMS: 240 V RMS is about 340 V peak). Set it lower to catch surges that could affect sensitive equipment."
-  },
-  "gbExternalCt": {
-   "page": 42,
-   "text": "For pass-through currents above the internal rating (63 A, or 125 A on some models): enable when an external contactor and current transformer (up to 1000 A) are fitted, and enter the CT's rating. See Selectronic TN0057."
+   "text": "Limits for a second AC source (backup generator, second generator, shore power), used while the Normal/Alternate selector input is active.",
+   "page": 42
   },
   "gbGridCapacitySchedule": {
-   "text": "Up to four time windows, each with its own AC Source Power (% of the configured AC Source Power), for example to reduce the import limit at certain times. 0% means no import from the source in that window, even under overload."
+   "text": "Time windows that change the AC import limit."
   },
   "gbAcChargerLockoutSchedule": {
-   "text": "Up to four day/time windows during which the battery is not charged from the AC source (grid or generator)."
+   "text": "Time windows when the battery isn't charged from the AC source."
   },
   "gbACInputLockout": {
-   "text": "A daily window (Start to End Time) during which the AC input is locked out."
-  },
-  "gbACExportPowerLimit": {
-   "text": "Limit on power exported to the AC source (AC Export Power), with the Independent Limit option."
-  },
-  "gbPowerQualityRampRate": {
-   "page": 43,
-   "text": "Ramp Up Rate applies to every Power Quality and DRM mode: the time for export power, or grid charging power, to ramp from zero to full. Ramp Down Rate is legacy (AS/NZS 4777.2-2015 firmware only)."
+   "text": "A daily window during which the AC input is locked out."
   },
   "gbPowerQualityGenerationManagement": {
-   "page": 43,
-   "text": "Legacy: applies only to AS/NZS 4777.2-2015 firmware."
-  },
-  "gbPowerQualityMinChargeV": {
-   "page": 43,
-   "text": "Charge Power Volt/Watt response: as grid voltage falls below Charge Reduction Start Voltage, the power drawn to charge the battery is reduced in a straight line, reaching Charge Power End Percent at Charge Reduction End Voltage. Helps support a weak grid."
+   "text": "Legacy: AS/NZS 4777.2-2015 firmware only.",
+   "page": 43
   },
   "gbPowerQualityFrequency": {
-   "page": 44,
-   "text": "Legacy: export frequency/watt response for AS/NZS 4777.2-2015 firmware only."
+   "text": "Legacy: AS/NZS 4777.2-2015 firmware only.",
+   "page": 44
+  },
+  "gbPowerQualityMinChargeV": {
+   "text": "Volt/watt response: reduces grid charging (and export) as grid voltage moves away from normal.",
+   "page": 43
   },
   "gbPowerQualityPowerFactor": {
-   "page": 44,
-   "text": "Fixed power factor or fixed var output. Several modes control reactive power, and only the highest-priority enabled one acts: DRM 3/7 (while active), then Volt-Var, then Cos Phi, then this one. Fixed AC Inverter p.f. (default) sets the power factor while supporting the load and while charging (normally 1.000), for when the network operator requires non-unity support. Fixed AC Source p.f. corrects the power factor seen at the AC input."
-  },
-  "gbPowerQualityCos": {
-   "page": 45,
-   "text": "Cos Phi mode: as export rises from 50% to 100% of the export limit, the export power factor moves from unity to Cos End Power Factor."
+   "text": "Only the highest-priority enabled reactive-power mode acts: DRM 3/7, then Volt-Var, then Cos Phi, then this.",
+   "page": 44
   },
   "gbPowerQualityVoltVar": {
-   "page": 45,
-   "text": "Volt-Var response for weak grids. Below Leading Var Start Voltage the inverter increasingly generates vars, which tends to raise grid voltage; above Lagging Var Start Voltage it increasingly absorbs vars, which tends to lower it. Max Leading/Lagging Var (% of the 25°C rating) is reached at the matching End Voltage."
+   "text": "Helps a weak grid: generates vars when voltage is low and absorbs them when it is high.",
+   "page": 45
   },
   "gbPowerQualityDrm": {
-   "page": 45,
-   "text": "Demand Response Modes: lets a DRED device (DRM socket, Hardware) or a direct write to the SP PRO's DRM memory (Memory) control grid charging and export. DRM 3 sources and DRM 7 sinks reactive power, as % of the 25°C rating. Power factor and var settings are from the network's point of view."
+   "text": "Lets a DRED device, or a direct memory write, control grid charging and export.",
+   "page": 45
   },
   "gbOnLowBatteryV": {
-   "page": 46,
-   "text": "Safety nets that start the generator even during Generator Lock Out. On Low Battery Voltage: below this voltage the generator always starts and runs until Float, whatever the SoC. On Low SoC (if enabled): below Start SoC during lock out, it runs until Stop SoC or at least the minimum run time."
+   "text": "Safety nets that start the generator even during Generator Lock Out.",
+   "page": 46
   },
   "gbOnSoCNormal": {
-   "page": 46,
-   "text": "Everyday SoC start/stop, active whenever no other SoC rule is (including lock out). Below Start SoC the generator starts and charges to Stop SoC. Stopping short of 100% avoids running the generator lightly loaded while the battery tops off; renewables are left to finish the charge."
+   "text": "The everyday SoC start/stop rule, used whenever no other rule applies.",
+   "page": 46
   },
   "gbOnSoCNightAssist": {
-   "page": 47,
-   "text": "Pre-evening top-up: if SoC is at or below Start SoC between Start and Stop Time, the generator runs until Stop SoC so the battery is ready for the night."
+   "text": "Tops the battery up before the evening peak.",
+   "page": 47
   },
   "gbOnSoCRenewablePreffered": {
-   "page": 47,
-   "text": "For poor solar or wind days: start the generator at a lower SoC (Start SoC) and stop at Stop SoC, keeping the battery in a safe range while still leaving room for renewables."
+   "text": "A lower-SoC start rule for days of poor solar or wind.",
+   "page": 47
   },
   "gbOnSOCRenewableAssist": {
-   "page": 47,
-   "text": "Start-of-day compensating charge when renewables are not expected to keep up with consumption, so normal solar input can then finish the charge."
+   "text": "A start-of-day compensating charge when solar won't cover usual consumption.",
+   "page": 47
   },
   "gb100PercentCharge": {
-   "page": 48,
-   "text": "The SoC start/stop rules deliberately avoid charging to full (partial-SoC operation, which saves fuel). Batteries still benefit from an occasional full charge: with Override Stop SoC enabled, every Occurs Every days the generator keeps running during the Normal or Night Assist window until the charger reaches Float."
-  },
-  "gbOn5Min": {
-   "page": 49,
-   "text": "Starts the generator if the average battery load (power actually drawn from the battery, not the site load) exceeds Battery Load for more than 5 minutes."
-  },
-  "gbOn15Min": {
-   "page": 49,
-   "text": "As On 5min Load, but averaged over 15 minutes."
-  },
-  "gbOnMidPoint": {
-   "page": 49,
-   "text": "Whether a battery mid-point voltage error should start the generator for a full charge (and an equalise, if enabled)."
-  },
-  "gbRunSchedule": {
-   "page": 50,
-   "text": "Up to four timed generator runs. Each schedule can be enabled on its own, with a day selection (single day, weekdays, weekends or all) and start/stop times."
+   "text": "The SoC rules deliberately stop short of full; this periodically lets a run continue to Float.",
+   "page": 48
   },
   "gbFallBackSchedule": {
-   "page": 52,
-   "text": "Legacy: Inverter Unavailable Schedule. Not available with Powerchain features."
-  },
-  "gbGeneratorControl": {
-   "page": 53,
-   "text": "Enable the Generator Controller when an auto-start generator is permanently connected (strongly recommended off grid). Auto Start Available: Follow Input uses a signal from the generator so the SP PRO won't try to start it when unavailable (flat starter battery, maintenance); Assume Always treats it as always available. Minimum Runtime avoids short cycling. Pre-synchronised Warm Up runs the generator unloaded after start; Warm Up follows, with the load transferred once synchronised but charging not yet started."
-  },
-  "gbGenLockOut": {
-   "page": 53,
-   "text": "Quiet time (usually overnight) when the generator won't start, unless the battery gets dangerously low per Generator Lock Out Override."
-  },
-  "gbExercise": {
-   "page": 54,
-   "text": "Runs a rarely-used generator periodically to keep the engine lubricated and its starter battery charged. If the generator hasn't been called for in Max Days, it starts at Start Time and runs for the Minimum Runtime."
-  },
-  "gbACLoad": {
-   "page": 54,
-   "text": "Keeps the generator running after a stop condition while the site load stays above this % of the inverter's 40°C rating, so a heavy load isn't dumped back onto the battery. For example, 80% of a 6 kW rating holds the generator on above 4.8 kW."
-  },
-  "gbGeneratorSignalTiming": {
-   "page": 54,
-   "text": "Timing of the generator control outputs. Run asserts immediately on a start request. Start pulses after Start Output Delay, for Start Output Time (pulse start/stop controllers); on stop, Run drops and Start pulses again. Confirm Start Time is how long to wait before deciding a start failed; the SP PRO makes three attempts, 60 s apart."
-  },
-  "gbDigitalOutputSysSched": {
-   "page": 55,
-   "text": "Output energised while this priority schedule is active."
+   "text": "Legacy; not available with Powerchain.",
+   "page": 52
   },
   "gbDateControlSysSched": {
-   "page": 55,
-   "text": "When this priority schedule is active: an inclusive date range (all year by default), days of the week, and start/stop times (24 h). If Stop is earlier than Start, the window runs into the next day; if that day isn't selected, it ends at midnight."
-  },
-  "gbDigitalControlSysSched": {
-   "page": 55,
-   "text": "A digital input that activates this priority schedule, active high or low, regardless of date/time. If either activation (date/time or input) is true, the schedule is active."
+   "text": "This priority is active while either its date/time or its input activation is true.",
+   "page": 55
   },
   "gbACSourcePowerControlSysSched": {
-   "page": 55,
-   "text": "Grid limits while this schedule is active, overriding Quick Start's AC Source Power. Grid Input Limit: most drawn from the grid before the battery helps; typically 0 for self-consumption (exceeded only if battery and renewables can't cover the load, or SoC Support Limit is reached). Grid Export Limit: most exported; must be at least the total rating of any unmanaged AC-coupled inverters. Grid Disconnect runs the site in standalone mode (no export or grid charging) unless SoC Support Limit is reached or Inverter Disconnect is on."
+   "text": "Grid limits while this priority is active; they override Quick Start's AC Source Power.",
+   "page": 55
   },
   "gbSpProPowerControlSysSched": {
-   "page": 56,
-   "text": "Battery support for the load while synchronised to the grid. AC Load Support Limit: most load power the battery supplies (excluding AC/DC-coupled PV); forced to zero at the SoC Support Limit, and restored once SoC recovers by 20% of the discharge depth (e.g. back to 68% with a 60% limit). Inverter Disconnect puts the SP PRO in grid feed-through, with no export, grid charging or support; it is overridden, with a brief (< 1 s) break, if the grid goes out of tolerance."
+   "text": "How much the battery supports the load while synchronised to the grid.",
+   "page": 56
   },
   "gbChargingControlSysSched": {
-   "page": 57,
-   "text": "How the battery may be charged from AC sources while this schedule is active, until SoC falls to Charger Override's Start SoC. Charging power is the smallest of: the Charger tab settings, the Restricted Charge Limit, the inverter's (temperature-dependent) charge rating, and what is actually available (Grid Input Limit − load + renewables)."
+   "text": "How the battery may be charged while this priority is active, until Charger Override takes over.",
+   "page": 57
   },
   "gbChargingOverrideSysSched": {
-   "page": 57,
-   "text": "Replaces Charger Control when SoC falls through Start SoC, and hands back when SoC rises through Stop SoC. Override Charge Limit works like Restricted Charge Limit. AC Source limit during Override can switch the import limit to Quick Start's AC Source Power; the default (Grid Input Limit) leaves it unchanged."
+   "text": "Replaces Charger Control when SoC falls through Start SoC, until it rises through Stop SoC.",
+   "page": 57
   },
   "gbExportOnDemandSysSched": {
-   "page": 57,
-   "text": "Power Override: export a constant power from the battery into the AC output (the load first, any excess to the grid). Works only when Allow Power Override is enabled in the installer Service settings."
-  },
-  "gbAlarm": {
-   "page": 58,
-   "text": "Beeper for alarms (overloads, low battery and similar): Enabled, Disabled, or Locked Out (silent between Lockout Start and End, then sounds if the alarm persists). The AC Source disconnect beeper gives five short beeps once a minute while not synchronised to the AC source, useful as a grid-outage alert; off by default."
-  },
-  "gbTime": {
-   "page": 58,
-   "text": "Year-to-Date Rollover Date sets when the annual totals restart. Detailed Data Log Interval trades detail for history: 1 min keeps about 4 days, 15 min about 60 days, 30 min about 120 days."
-  },
-  "gbAutoFaultRecovery": {
-   "page": 58,
-   "text": "Lets the SP PRO restart by itself once a fault clears: System Fault Recovery for external causes such as low battery voltage, Unit Fault Recovery for internal ones such as overheating."
+   "text": "Needs Allow Power Override enabled in the Service settings.",
+   "page": 57
   },
   "gbMultiplePhase": {
-   "page": 59,
-   "text": "Multiple Phase is legacy (older multiphase systems). Balance 3 Phase AC Source (three or split-phase Powerchain only) tries to share generator load evenly across phases, within a % of generator capacity, regardless of load imbalance. Powerchain Inverters Per Phase is set automatically from the inverter assignments."
-  },
-  "gbMultipleChargers": {
-   "page": 59,
-   "text": "Balances battery charge current across phases in a three-phase or split-phase Powerchain system."
+   "text": "Powerchain (multi-unit) systems.",
+   "page": 59
   },
   "gbGenericAcCoupling": {
-   "page": 59,
-   "text": "Solar Hybrid only. Lets ordinary grid-tie solar on the SP PRO's load side keep running during a grid outage, controlled by raising the output frequency when the battery reaches its charge voltage or current target. Enabled ramps all the way to the Frequency Ramp Limit before coming back down; MicroGrid backs off as soon as the battery is below target, giving smoother control with inverters that have a frequency/watt response."
-  },
-  "gbPowerUpMode": {
-   "page": 59,
-   "text": "Whether the SP PRO powers up in IDLE (monitoring, no AC output; the default) or straight to ON when the battery is connected."
-  },
-  "gbCommunication": {
-   "page": 60,
-   "text": "Baud rate and modem DTR/DCD handshaking for the two comms ports. Direct USB or cable connections normally use 57600 bps on Port 1. Port 1 DTR/DCD is kept only for backward compatibility."
+   "text": "Solar Hybrid only: keeps ordinary grid-tie solar on the load side running in an outage, throttled by output frequency.",
+   "page": 59
   },
   "gbKacoMode": {
-   "page": 60,
-   "text": "Managed AC-coupled solar: enables the comms link to Selectronic-certified grid inverters. Islanding Power Limit caps their output while islanded or off grid (per phase); it is set automatically from model and battery size, so a small battery can still have a large array when grid-connected. Solar Backoff Generator Minimum Power backs the solar off to keep a minimum load on the generator."
+   "text": "Selectronic-certified grid inverters controlled by the SP PRO over a comms link.",
+   "page": 60
   },
   "gbKacoExportPreTrip": {
-   "page": 60,
-   "text": "AC Source Limit Monitor for managed AC-coupled inverters. Export direction: if export exceeds Trip Power Limit for Trip Time, the grid inverters are switched off (to respect a utility export limit). Import direction: if import falls below Trip Power Limit for Trip Time, they are switched off (to keep a minimum load on a generator, or a minimum grid draw)."
-  },
-  "gbStringInverterL1": {
-   "page": 61,
-   "text": "Brand of Selectronic-certified grid inverter(s) in the managed AC-coupled system (one brand per phase manager), and how many units (up to five per phase manager). The SP PRO firmware build must match the brand; if it doesn't, the firmware must be updated first. Combined output of the grid inverters must not exceed twice the SP PRO rating (run Selectronic's site wizard to check)."
-  },
-  "gbDcCoupling": {
-   "text": "Managed DC-coupled solar: the model and number of communicating MPPT charge controllers."
-  },
-  "gbDigIn": {
-   "page": 62,
-   "text": "Digital input assignments. Low Batt Shutdown Override ('Just Go') forces the inverter to keep running on an exhausted battery in an emergency (fire pump, phones). Normal/Alternate AC Input Power Selector switches to the Alternative Source limits; while Alternate is selected the Solar Hybrid priority schedules are not used."
-  },
-  "gbDigitalControl": {
-   "page": 63,
-   "text": "Drives an output directly from a digital input (optionally inverted via Output State), for example a tank float switch turning a pump off. Input changes are logged as events."
-  },
-  "gbAnalogControl": {
-   "page": 63,
-   "text": "Drives an output from an analogue input with hysteresis: on at Input Assert Level, off at Input De-Assert Level (for example a soil-moisture sensor switching irrigation)."
+   "text": "Switches the managed grid inverters off when export rises above, or import falls below, a limit.",
+   "page": 60
   },
   "gbGridFailGeneratorBackup": {
-   "page": 63,
-   "text": "Solar Hybrid function for automatically running a backup generator during grid failures. Only for use with Selectronic's optional Grid Fail Generator Backup controller, which comes with the correct settings."
-  },
-  "gbGeneratorInputs": {
-   "page": 64,
-   "text": "Inputs that protect and control the generator. Remote Start Input: Momentary (a pulse under 2 s starts, another stops) or On/Off (held on for 5 s or more, runs until released). Generator Available stops automatic starts during maintenance or refuelling. Low Fuel raises an alarm; No Fuel stops the generator or prevents starts; Fault inputs pick up generator fault signals."
-  },
-  "gbGeneratorOutputs": {
-   "page": 64,
-   "text": "Generator Run output for two-wire controllers (start-and-run signal); Generator Start output for three-wire controllers (start/stop pulses). Timing is under Signal Timing."
-  },
-  "gbAlarmType": {
-   "page": 64,
-   "text": "Which output signals an alarm, and for what: Alerts, Shutdowns, or both. The alarm output is reverse logic (energised when there is no alarm), so a relay's normally-closed contact also signals a total shutdown or loss of battery supply."
-  },
-  "gbACLoadOutputs": {
-   "page": 65,
-   "text": "Outputs that warn of heavy use: AC Load Energy Output asserts once daily consumption passes the Energy Assert Level; AC Load Power Output asserts when load exceeds the Power Assert Level for 30 s, and releases after 30 s below it."
-  },
-  "gbExtRegulatorOutputs": {
-   "page": 65,
-   "text": "External Regulator Bypass drives a relay that bypasses a solar or wind regulator so its full output reaches the battery or grid. External Regulator Control provides a control signal to an external solar regulator."
+   "text": "Only for use with Selectronic's optional Grid Fail Generator Backup controller.",
+   "page": 63
   },
   "gbAcCoupledInverterControl": {
-   "page": 65,
-   "text": "Legacy: drove a solid-state relay to switch an AC-coupled grid inverter (Solar Hybrid only). Generic AC Coupling's frequency control is the current method. Zero Percent Output is set automatically for the discontinued ABB PVI inverter and is display-only."
-  },
-  "gbABBGroundFault": {
-   "page": 66,
-   "text": "Managed AC-coupled systems with ABB or SelectSun inverters only: this output activates when any of them reports a ground fault. The SP PRO's alarm-silence button doesn't clear it."
-  },
-  "gbRemoteAcInputContactor": {
-   "page": 66,
-   "text": "External AC Contactor Control drives the contactor coil when External Contactor/CT is enabled (AC Input); it is also active during a grid outage, so it doubles as a grid-fail alarm. AC Source in Tolerance Output is legacy, for old (non-Powerchain) three-phase setups."
-  },
-  "gbBatterChargerInhibit": {
-   "text": "A digital input (and the edge that triggers it) that stops the SP PRO charging the battery while active, for example on a signal from a BMS or another charger."
-  },
-  "gbPowerOverride": {
-   "text": "A digital input that activates Power Override (constant battery export, set in the Solar Hybrid schedules). Needs Allow Power Override enabled in the installer Service settings."
+   "text": "Legacy, kept for backward compatibility.",
+   "page": 65
   },
   "gbBatteryChargerInputs": {
-   "page": 67,
-   "text": "Inputs that let external chargers or regulators move the SP PRO's charger to a particular stage; the most common is Float Stage Input (input high, above 10 V DC, forces Float; SoC is set to 100%). Set the Edge to match the regulator's signal (rising is usual). Misuse can stop the charger working properly."
-  },
-  "gbBatteryChargerOutputs": {
-   "page": 67,
-   "text": "An output turns on while the charger is in the matching stage. Assigning the same output to several stages (e.g. Absorb and Float) keeps it on across them, useful for running loads such as pumps only when the battery is nearly full."
-  },
-  "gbBatteryOutput": {
-   "page": 67,
-   "text": "Outputs driven by battery state: High Battery Alert Output follows the Hi Battery Alert level (Battery tab, Limits); the SoC and Voltage outputs switch on and off at their own assert / de-assert levels."
-  },
-  "gbTimedAssertOutput": {
-   "page": 68,
-   "text": "Timed schedules for a digital output, like the generator run schedule, for regular jobs such as nightly watering. In Powerchain systems each phase can have its own."
+   "text": "Let external chargers or regulators move the charger to a given stage; misuse can stop charging working properly.",
+   "page": 67
   },
   "gbServiceSettings": {
-   "page": 97,
-   "text": "The installer-only Service settings, shown read-only here. On the SP PRO they can be changed in the first four hours of operation, or later with Selectronic's installer code (given only to installers); normally they are set at installation and left alone."
+   "text": "Installer-only. Changeable on the unit in its first 4 hours of operation, or later with Selectronic's installer code; read-only here.",
+   "page": 97
   }
  },
  "settings": {
