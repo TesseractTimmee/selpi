@@ -98,6 +98,11 @@ selpi logs --since 2026-11-14 --out logs/     # EventData / DetailedData / Daily
 `logs` writes download mode (`0xa251`) and each log's range register, nothing else.
 Requests are retried on a new connection, because Select.Live occasionally drops a reply.
 
+**Revert to a backup (web UI).** On the Backups page, *revert…* next to a saved backup reads the unit and stages
+every setting that differs from that backup as pending edits on the Configuration page, where the normal checks,
+passcode and write apply (only the changed settings are written; a before/after backup is kept). Settings selpi
+keeps read-only (installer / factory, two-word, not on this unit) are listed as not reverted, with the reason.
+
 ### Configuration writes
 
 `config set` writes one setting; the add-on's Configuration page writes several. Writes are **validated on

@@ -207,6 +207,54 @@ def cached(max_age=None):
     return _render(rid, snap, True) if snap else None
 
 
+def revert_plan(reader, backup):
+    """Revert to a stored backup: read the unit now (a normal session read, so the existing check/write path and its
+    guards apply), then list every setting whose live value differs from the backup's. Returns the read payload
+    plus 'changes' {name: text as SP LINK shows it} ready to drop into the write panel, and 'skipped' (settings that
+    differ but selpi will not write here: read-only, two-word, not on this unit, or not reproducible exactly)."""
+    payload = read(reader)
+    s = _session(payload['read_id'])
+    cells = s['cells']
+    mem = {int(k, 16): v for k, v in (backup.get('memory') or {}).items()}
+    if not mem:
+        raise ValueError('this backup has no stored memory to revert to')
+    bk_model = (backup.get('versions') or {}).get('model')
+    if bk_model and s.get('model') and bk_model != s['model']:
+        raise ValueError('this backup is from a %s, the unit is a %s: not reverting across models' % (bk_model, s['model']))
+    raw_now, raw_bk = settings.raw_config(s['memory']), settings.raw_config(mem)
+    shown = {n: settings.to_display(n, v, cells)[0] for n, v in raw_bk.items()}
+    changes, skipped = {}, []
+    for name in sorted(raw_bk):
+        want, now = raw_bk[name], raw_now.get(name)
+        if want == now:
+            continue
+        e = settings.entry(name)
+        row = {'name': name, 'now': settings.to_display(name, now, cells)[1] if now is not None else None,
+               'backup': settings.to_display(name, want, cells)[1]}
+        reason = settings.read_only_reason(name)
+        if not reason and e.get('words') == 2:
+            reason = 'spans two words (not writable here)'
+        if not reason and not settings.available(name, s['config_version']):
+            reason = 'not on this unit (needs config version %s)' % e.get('min_version')
+        if not reason:
+            value, text = settings.to_display(name, want, cells)
+            for candidate in (text, '%s %s' % (value, e.get('unit') or '') if e['kind'] == 'number' else None):
+                if candidate is None:
+                    continue
+                try:
+                    if settings.from_display(name, candidate.strip(), cells, shown.get('BatteryType'), shown)[0] == want:
+                        changes[name] = candidate.strip()
+                        break
+                except settings.SettingError:
+                    pass
+            else:
+                reason = "its stored value can't be reproduced exactly from SP LINK's display units"
+        if reason:
+            skipped.append(dict(row, reason=reason))
+    return dict(payload, revert={'backup': backup.get('created'), 'reason': backup.get('reason'),
+                                 'changes': changes, 'skipped': skipped})
+
+
 def _session(rid):
     with _LOCK:
         _forget_old()

@@ -641,6 +641,13 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
             if path == '/api/backups':
                 return self._send(200, start_job('backup', lambda job: backup_now('manual')))
+            m = re.fullmatch(r'/api/backups/([0-9_-]+)/revert', path)
+            if m:
+                # read the unit + list what differs from the backup; the page then writes via /api/config/write
+                from web import settings_ui
+                bk = load_backup(m.group(1))
+                return self._send(200, SPPRO.use('revert plan', lambda r: settings_ui.revert_plan(r, bk),
+                                                 wait=READ_WAIT, deadline=CONFIG_DEADLINE))
             if path == '/api/config/check':
                 from web import settings_ui
                 return self._send(200, SPPRO.use('configuration check', lambda r: settings_ui.check(

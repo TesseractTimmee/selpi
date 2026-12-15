@@ -145,6 +145,48 @@ class TestConfigurationPage(unittest.TestCase):
         self.assertEqual(saved[0][1][GRS], 2)      # before snapshot = the old raw value (Digital Control Input 2)
         self.assertEqual(saved[1][1][GRS], 0)      # after snapshot  = the new raw value (None)
 
+    def _backup_of(self, s):
+        # what web/server.py save_backup stores: memory as {'%x' % address: word}
+        return {'created': 'test', 'reason': 'manual',
+                'memory': {'%x' % a: word(s, a) for a in list(s.mem) if a >= 0xa000}}
+
+    def test_revert_plan_lists_changed_settings_and_writes_them_back(self):
+        s, r = sim()
+        backup = self._backup_of(s)                       # GeneratorRemoteStart = DCI 2, EqualiseV = 56.3 V
+        s.mem[GRS] = struct.pack('<H', 0)                 # since then: None
+        s.mem[EQV] = struct.pack('<H', 2400)              # since then: 57.6 V
+        plan = settings_ui.revert_plan(r, backup)
+        ch = plan['revert']['changes']
+        self.assertEqual(set(ch), {'GeneratorRemoteStart', 'EqualiseV'})
+        self.assertEqual(plan['revert']['skipped'], [])
+        c = settings_ui.check(r, plan['read_id'], ch)
+        out = settings_ui.write(r, plan['read_id'], ch, '1234', out_dir=self.tmp.name,
+                                ignore_rules=[p['id'] for p in c['problems'] + c['send_problems']])
+        self.assertTrue(out['written'])
+        self.assertEqual(word(s, GRS), 2)
+        self.assertEqual(word(s, EQV), 2346)
+
+    def test_revert_plan_nothing_to_do(self):
+        s, r = sim()
+        plan = settings_ui.revert_plan(r, self._backup_of(s))
+        self.assertEqual(plan['revert']['changes'], {})
+
+    def test_revert_plan_skips_read_only_settings(self):
+        s, r = sim()
+        name = next(n for n in settings.META if settings.installer_only(n) and settings.address(n)
+                    and settings.META[n].get('words') != 2)
+        a = settings.address(name)
+        backup = self._backup_of(s)
+        backup['memory']['%x' % a] = (word(s, a) + 1) & 0xffff     # backup holds a different installer value
+        plan = settings_ui.revert_plan(r, backup)
+        self.assertNotIn(name, plan['revert']['changes'])
+        self.assertIn(name, [x['name'] for x in plan['revert']['skipped']])
+
+    def test_revert_plan_refuses_an_empty_backup(self):
+        s, r = sim()
+        with self.assertRaises(ValueError):
+            settings_ui.revert_plan(r, {'created': 'x', 'memory': {}})
+
     def test_installer_only_is_read_only(self):
         s, r = sim()
         rid = settings_ui.read(r)['read_id']
