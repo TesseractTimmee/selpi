@@ -79,6 +79,12 @@ class TestConfigurationPage(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertEqual(groups['gbACSourcePowerControlSysSched3']['help'], groups['gbACSourcePowerControlSysSched8']['help'])
         self.assertEqual(groups['gbFloatStage']['help_page'], 40)
+        unhelped = [r['setting'] for t in lay['tabs'] if t['title'] != 'Factory Mode Settings' for st in t['subtabs']
+                    for g in st['groups'] for r in g['rows'] if not r.get('hidden') and not r.get('help')]
+        self.assertEqual(unhelped, [])     # every visible field has its own help
+        self.assertEqual(groups['gbACSourcePowerControlSysSched2']['rows'][0]['help'],
+                         groups['gbACSourcePowerControlSysSched7']['rows'][0]['help'])
+        self.assertEqual([k for k in help_.get('patterns', {}) if not any(re.sub(r'\d+', '#', n) == k for n in settings.META)], [])
         svc = {r['setting']: r for r in groups['gbServiceSettings']['rows']}
         self.assertIn('AS/NZS 4777.2:2020', svc['ActiveAntiIslandingSensitivityPercent']['help'])
 

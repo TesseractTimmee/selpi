@@ -29,7 +29,7 @@ Everything selpi exposes comes from the catalog under `sppro/`, served at `/api/
 | `live_fields_exclude.json` | manifest fields deliberately not surfaced, each with a reason |
 | `default_fields.json` | which fields are enabled by default in Home Assistant |
 | `layout.json`, `settings_layout.json`, `settings_meta.json`, `settings_rules.json` | the config/service settings map |
-| `settings_help.json` | short help per settings group / service setting (own wording; page refs to the SP LINK manual), shown as ⓘ on the Configuration page |
+| `settings_help.json` | short help per settings group and per setting (exact name, or numbered copies via `patterns`), shown as ⓘ on the Configuration page |
 | `splink_tables.json` | enum/lookup tables lifted from SP LINK |
 | `field_meta.py` | the **single hand-maintained source** of presentation: per-field name, icon, unit, device/state class, HA category and default-enabled — and the button/control metadata (`BUTTON_META`, `CONTROL_META`, `IDENTIFY_META`) |
 

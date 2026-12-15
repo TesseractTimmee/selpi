@@ -65,7 +65,6 @@ td.addr, .muted { color: var(--muted); font-size: 12px; }
 .hbtn { border: 1px solid var(--line); background: none; color: var(--accent); border-radius: 50%; width: 18px; height: 18px; padding: 0; font-size: 11px; line-height: 16px; margin-left: 6px; cursor: pointer; vertical-align: 1px; text-transform: none; }
 .help { font-size: 12px; color: var(--text); background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 12px; line-height: 1.45; font-weight: normal; text-transform: none; letter-spacing: normal; }
 td .help { border: 1px solid var(--line); border-radius: 4px; margin-top: 4px; padding: 6px 8px; }
-.help .ref { color: var(--muted); }
 .badge { display: inline-block; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; white-space: nowrap; }
 .cfg .fieldmsg { display: block; font-size: 12px; }
 .problems { margin: 0 0 12px; padding: 10px 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); }
@@ -363,9 +362,8 @@ function rowHtml(r, where) {
     `<td>${ctl}${was}${held}${msgs}</td><td class="rng">${esc(r.month ? '' : rangeText(r.setting, r.range))}</td></tr>`;
 }
 // short help (sppro/settings_help.json via layout()): an (i) button toggles the text; hover shows it too
-const helpRef = o => o.help_page ? ` <span class="ref">(${esc(LAYOUT.help_manual || 'SP LINK manual')} p.${esc(o.help_page)})</span>` : '';
 const helpBtn = o => o.help ? `<button type="button" class="hbtn" data-help title="${esc(o.help)}" aria-label="Help">i</button>` : '';
-const helpBox = o => o.help ? `<div class="help" hidden>${esc(o.help)}${helpRef(o)}</div>` : '';
+const helpBox = o => o.help ? `<div class="help" hidden>${esc(o.help)}</div>` : '';
 const CAT_LABEL = {legacy: 'legacy', unreleased: 'experimental', advanced: 'advanced'};
 const groupShown = g => !g.visibility || $('#cfg-factory').checked;
 const catBadge = g => g.visibility ? ` <span class="badge" title="Hidden group (${esc(g.visibility === 'legacy' ? 'legacy settings, off by default' : g.visibility === 'unreleased' ? 'unreleased / experimental feature' : 'advanced view')}).">${esc(CAT_LABEL[g.visibility] || g.visibility)}</span>` : '';
@@ -382,7 +380,8 @@ function drawCfg() {
     const rows = [];
     tabs.forEach(t => t.subtabs.forEach(st => st.groups.filter(groupShown).forEach(g => g.rows.forEach(r => {
       const where = [t.title, st.title, g.title].filter(Boolean).join(' › ');
-      if ((r.label || '').toLowerCase().includes(f) || r.setting.toLowerCase().includes(f) || where.toLowerCase().includes(f)) rows.push([r, where]);
+      if ((r.label || '').toLowerCase().includes(f) || r.setting.toLowerCase().includes(f) || where.toLowerCase().includes(f)
+          || (r.help || '').toLowerCase().includes(f)) rows.push([r, where]);
     }))));
     $('#cfg-out').innerHTML = rows.length ? `<div class="card"><div class="scroll"><table class="cfg">${rows.map(([r, w]) => rowHtml(r, w)).join('')}</table></div></div>`
       : '<p class="note">No setting matches.</p>';

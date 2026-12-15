@@ -81,7 +81,7 @@ def layout():
                          'label': settings.META[n].get('label_override') or n,
                          'range': settings.META[n].get('range_text'), 'pos': None, 'hidden': False} for n in svc]}]}]})
             _attach_help(tabs[-1:])
-        _LAYOUT = {'tabs': tabs, 'settings': meta, 'help_manual': settings._load('settings_help.json').get('manual'), 'hidden_tabs': ['Factory Mode Settings'],
+        _LAYOUT = {'tabs': tabs, 'settings': meta, 'hidden_tabs': ['Factory Mode Settings'],
                    'hidden_group_categories': ['legacy', 'unreleased', 'advanced'],
                    'visibility': settings.RULES.get('visibility', [])}
     return dict(_LAYOUT, writes_allowed=writes_allowed(), writes_available=writes_available())
@@ -89,11 +89,11 @@ def layout():
 
 def _attach_help(tabs):
     """Short help (sppro/settings_help.json) onto the layout: 'help' + 'help_page' on each group (exact id, or the id
-    without its trailing number: the 8 Solar Hybrid priorities and the 2 shunts share one text) and on rows whose
-    setting has its own entry (the Service block)."""
+    without its trailing number: the 8 Solar Hybrid priorities and the 2 shunts share one text) and on each row:
+    'settings' by exact name, else 'patterns' by the name with every number as '#' (numbered schedule copies)."""
     import re
     h = settings._load('settings_help.json')
-    groups, per = h.get('groups', {}), h.get('settings', {})
+    groups, per, pat = h.get('groups', {}), h.get('settings', {}), h.get('patterns', {})
     for t in tabs:
         for st in t['subtabs']:
             for g in st['groups']:
@@ -101,7 +101,7 @@ def _attach_help(tabs):
                 if e:
                     g['help'], g['help_page'] = e['text'], e.get('page')
                 for r in g['rows']:
-                    e = per.get(r['setting'])
+                    e = per.get(r['setting']) or pat.get(re.sub(r'\d+', '#', r['setting']))
                     if e:
                         r['help'], r['help_page'] = e['text'], e.get('page')
 
