@@ -65,6 +65,7 @@ def layout():
                     merged = {d: m for d, m in months.items() if d in names and m in names}
                     g['rows'] = [dict(r, month=merged[r['setting']]) if r['setting'] in merged else r
                                  for r in g['rows'] if r['setting'] not in merged.values()]
+        _attach_help(tabs)
         for n in meta:
             if settings.factory_only(n):
                 meta[n]['factory_only'] = True
@@ -79,10 +80,30 @@ def layout():
                         {'setting': n, 'control': settings.META[n].get('control'),
                          'label': settings.META[n].get('label_override') or n,
                          'range': settings.META[n].get('range_text'), 'pos': None, 'hidden': False} for n in svc]}]}]})
-        _LAYOUT = {'tabs': tabs, 'settings': meta, 'hidden_tabs': ['Factory Mode Settings'],
+            _attach_help(tabs[-1:])
+        _LAYOUT = {'tabs': tabs, 'settings': meta, 'help_manual': settings._load('settings_help.json').get('manual'), 'hidden_tabs': ['Factory Mode Settings'],
                    'hidden_group_categories': ['legacy', 'unreleased', 'advanced'],
                    'visibility': settings.RULES.get('visibility', [])}
     return dict(_LAYOUT, writes_allowed=writes_allowed(), writes_available=writes_available())
+
+
+def _attach_help(tabs):
+    """Short help (sppro/settings_help.json) onto the layout: 'help' + 'help_page' on each group (exact id, or the id
+    without its trailing number: the 8 Solar Hybrid priorities and the 2 shunts share one text) and on rows whose
+    setting has its own entry (the Service block)."""
+    import re
+    h = settings._load('settings_help.json')
+    groups, per = h.get('groups', {}), h.get('settings', {})
+    for t in tabs:
+        for st in t['subtabs']:
+            for g in st['groups']:
+                e = groups.get(g['id'] or '') or groups.get(re.sub(r'\d+$', '', g['id'] or ''))
+                if e:
+                    g['help'], g['help_page'] = e['text'], e.get('page')
+                for r in g['rows']:
+                    e = per.get(r['setting'])
+                    if e:
+                        r['help'], r['help_page'] = e['text'], e.get('page')
 
 
 def limits(cells, battery=None, values=None):

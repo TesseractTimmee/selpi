@@ -64,6 +64,24 @@ class TestConfigurationPage(unittest.TestCase):
         self.assertEqual(lay['settings']['GeneratorRemoteStart']['kind'], 'enum')
         self.assertTrue(lay['writes_allowed'])
 
+    def test_help(self):
+        """settings_help.json: every key names a real group / setting, every non-factory group gets help, and the
+        Solar Hybrid priorities share their numbered groups' text."""
+        import re
+        help_ = settings._load('settings_help.json')
+        groups = {g['id']: g for t in settings_ui.layout()['tabs'] for st in t['subtabs'] for g in st['groups'] if g['id']}
+        bases = set(groups) | {re.sub(r'\d+$', '', i) for i in groups}
+        self.assertEqual([k for k in help_['groups'] if k not in bases], [])
+        self.assertEqual([k for k in help_['settings'] if k not in settings.META], [])
+        lay = settings_ui.layout()
+        missing = [g['title'] for t in lay['tabs'] if t['title'] != 'Factory Mode Settings'
+                   for st in t['subtabs'] for g in st['groups'] if not g.get('help')]
+        self.assertEqual(missing, [])
+        self.assertEqual(groups['gbACSourcePowerControlSysSched3']['help'], groups['gbACSourcePowerControlSysSched8']['help'])
+        self.assertEqual(groups['gbFloatStage']['help_page'], 40)
+        svc = {r['setting']: r for r in groups['gbServiceSettings']['rows']}
+        self.assertIn('AS/NZS 4777.2:2020', svc['ActiveAntiIslandingSensitivityPercent']['help'])
+
     def test_date_is_one_row(self):
         rows = [r for t in settings_ui.layout()['tabs'] for st in t['subtabs'] for g in st['groups'] for r in g['rows']]
         ytd = [r for r in rows if r['setting'].startswith('YearToDate')]
