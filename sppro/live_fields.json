@@ -3149,7 +3149,7 @@
    "words": [
     "0xa09b"
    ],
-   "formula": "({0xa09b} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa09b})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -3166,7 +3166,7 @@
    "words": [
     "0xa09c"
    ],
-   "formula": "({0xa09c} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa09c})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -3182,7 +3182,7 @@
    "words": [
     "0xa09d"
    ],
-   "formula": "({0xa09d} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa09d})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -3198,7 +3198,7 @@
    "words": [
     "0xa09e"
    ],
-   "formula": "({0xa09e} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa09e})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -3214,7 +3214,7 @@
    "words": [
     "0xa09f"
    ],
-   "formula": "({0xa09f} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa09f})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -3230,7 +3230,7 @@
    "words": [
     "0xa0a0"
    ],
-   "formula": "({0xa0a0} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa0a0})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -4758,7 +4758,7 @@
    "words": [
     "0xa3c2"
    ],
-   "formula": "({0xa3c2} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa3c2})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -4774,7 +4774,7 @@
    "words": [
     "0xa3c4"
    ],
-   "formula": "({0xa3c4} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa3c4})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -4902,7 +4902,7 @@
    "words": [
     "0xa3cc"
    ],
-   "formula": "({0xa3cc} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa3cc})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -4918,7 +4918,7 @@
    "words": [
     "0xa3ce"
    ],
-   "formula": "({0xa3ce} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa3ce})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -5046,7 +5046,7 @@
    "words": [
     "0xa3d6"
    ],
-   "formula": "({0xa3d6} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa3d6})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -5062,7 +5062,7 @@
    "words": [
     "0xa3d8"
    ],
-   "formula": "({0xa3d8} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa3d8})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -5190,7 +5190,7 @@
    "words": [
     "0xa3e0"
    ],
-   "formula": "({0xa3e0} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa3e0})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -5206,7 +5206,7 @@
    "words": [
     "0xa3e2"
    ],
-   "formula": "({0xa3e2} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa3e2})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
@@ -5715,7 +5715,7 @@
    "words": [
     "0xa0c6"
    ],
-   "formula": "({0xa0c6} * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
+   "formula": "(abs(s16({0xa0c6})) * ({scale:AcVolts} * (({scale:AcCurrent} / 3276800.0) / 1000.0)))",
    "unit": "kW",
    "kind": "number",
    "table": null,
